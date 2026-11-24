@@ -825,6 +825,30 @@ var SOLID={},OPAQUE={},SLOW={};
 [T_WALL,T_COLUMN,T_HIDDEN,T_SHELF,T_MACHINE,T_CRATE,T_LOOM,
  T_DOOR,T_LOCKED,T_WARD,T_TREE,T_HARD,T_BARRED,T_STATUE,T_GROWTH,T_SMOKE,T_CRACK,T_ASCEND,T_REEDS].forEach(function(t){OPAQUE[t]=1;});
 [T_WATER,T_RUBBLE,T_BONES,T_MOSS,T_GRATE,T_FUNGUS,T_SWAMP,T_GROWTH,T_TREE,T_DEEP,T_GORE,T_BRAMBLE].forEach(function(t){SLOW[t]=1;});
+/* v0.28.1: what stops something you shoot or throw. Only what stands as tall as
+   you does — walls, columns, statues, shelves, machines, crates, looms, trees,
+   shut doors. A table, a brazier, a trough, a lectern or a set of bars it goes
+   over or between, and water, blood and mud it flies straight across. This is
+   the same rule the things that shoot back at you have always had. */
+var SHOT_STOP={};
+Object.keys(OPAQUE).forEach(function(t){SHOT_STOP[t]=1;});
+[T_SMOKE,T_GROWTH,T_REEDS].forEach(function(t){delete SHOT_STOP[t];});
+function shotClear(x0,y0,x1,y1){
+  var dx=Math.abs(x1-x0),dy=Math.abs(y1-y0);
+  var sx=x0<x1?1:-1,sy=y0<y1?1:-1,err=dx-dy,x=x0,y=y0,n=0;
+  while(n++<40){
+    if(x===x1&&y===y1)return true;
+    var e2=2*err;
+    if(e2>-dy){err-=dy;x+=sx;}
+    if(e2<dx){err+=dx;y+=sy;}
+    if(x===x1&&y===y1)return true;
+    if(SHOT_STOP[map[y][x]])return false;
+  }
+  return false;
+}
+/* the square the player actually picked, when they picked one: a shot only
+   goes INTO water or blood if that is where it was aimed */
+var FLY_AIM=null;
 /* ground that does something to you for crossing it */
 var HURTS={};HURTS[T_LAVA]=1;
 
@@ -7610,13 +7634,16 @@ function flyTo0(tx,ty,dmg,verb,hold,pierce,rider){
     if(e2>-ay){err-=ay;x+=sx;}
     if(e2<ax){err+=ax;y+=sy;}
     if(x<1||y<1||x>=MAP_W-1||y>=MAP_H-1)break;
-    if(SOLID[map[y][x]]){if(!hits)say('It stops against the stone.','warn');FLY_TRACE.end='wall';FLY_TRACE.wx=x;FLY_TRACE.wy=y;break;}
+    if(SHOT_STOP[map[y][x]]){if(!hits)say(DOORISH[map[y][x]]?'It stops against the door.':'It stops against the stone.','warn');FLY_TRACE.end='wall';FLY_TRACE.wx=x;FLY_TRACE.wy=y;break;}
     FLY_TRACE.ex=x;FLY_TRACE.ey=y;
     /* fire through a web or a curtain of growth burns it out of the way */
     if((rider==='burn'||rider==='kindle')&&(map[y][x]===T_WEB||map[y][x]===T_GROWTH)){say('It burns through the '+(map[y][x]===T_WEB?'web':'growth')+'.','good');map[y][x]=T_FLOOR;}
     var m=mons.filter(function(e){return e.x===x&&e.y===y&&!e.watcher;})[0];
     /* what is under the water is under the water: a shot goes over it */
     if(m&&lurkHidden(m)){
+      /* v0.28.1: only if you aimed at that very square — otherwise it goes
+         over whatever is under the surface and on to what you were shooting at */
+      if(!(FLY_AIM&&FLY_AIM.x===x&&FLY_AIM.y===y))continue;
       if(FLY_KIND)say('It goes into the '+lurkMedium(m)+' and finds nothing.','warn');
       return hits>0;}
     if(m&&m.illusion){popIllusion(m);hits++;FLY_TRACE.hits.push({x:x,y:y});FLY_TRACE.end='mon';if(!pierce)return true;continue;}
@@ -7850,9 +7877,11 @@ function lineEnd(tx,ty){
     if(e2>-ay){err-=ay;x+=sx;}
     if(e2<ax){err+=ax;y+=sy;}
     if(x<1||y<1||x>=MAP_W-1||y>=MAP_H-1)break;
-    if(SOLID[map[y][x]])break;
+    if(SHOT_STOP[map[y][x]])break;
+    /* over a table or a trough: it keeps going, but cannot come down on it */
+    if(SOLID[map[y][x]])continue;
     lx=x;ly=y;
-    if(mons.some(function(m){return m.x===x&&m.y===y&&!m.watcher;}))break;
+    if(mons.some(function(m){return m.x===x&&m.y===y&&!m.watcher&&(!lurkHidden(m)||(x===tx&&y===ty));}))break;
   }
   return {x:lx,y:ly};
 }
@@ -15457,6 +15486,10 @@ function payAim(mode){
   if(mode&&mode.fp){P.foc=Math.max(0,P.foc-mode.fp);mode.fp=0;}
 }
 function resolveAimAt(mode,tx,ty){
+  FLY_AIM={x:tx,y:ty};
+  try{return resolveAimAt0(mode,tx,ty);}finally{FLY_AIM=null;}
+}
+function resolveAimAt0(mode,tx,ty){
   var d=aimAt(tx,ty);
   if(mode.k!=='throw')payAim(mode);
   if(mode.k==='throw')return doThrow(mode.at,tx,ty);
@@ -15472,7 +15505,7 @@ function resolveAimAt(mode,tx,ty){
   }
   if(mode.k==='volley'){
     /* aimed at a square: the arrow goes there and through the two behind it */
-    if(!lineClear(P.x,P.y,tx,ty)&&Math.max(Math.abs(tx-P.x),Math.abs(ty-P.y))>1){
+    if(!shotClear(P.x,P.y,tx,ty)&&Math.max(Math.abs(tx-P.x),Math.abs(ty-P.y))>1){
       say('No clear line to that square. The arrow would only find the wall.','warn');return paint();}
     return volleyLine(tx,ty,d[0],d[1]);
   }
@@ -15496,7 +15529,7 @@ function volleyLine(sx,sy,dx,dy){
   for(var i=0;i<n;i++){
     if(x<1||y<1||x>=MAP_W-1||y>=MAP_H-1)break;
     var t=map[y][x];
-    if(SOLID[t]&&t!==T_OPEN)break;
+    if(SHOT_STOP[t])break;
     var m=mons.filter(function(e){return e.x===x&&e.y===y&&!e.watcher;})[0];
     if(m){
       if(lurkHidden(m)){x+=dx;y+=dy;continue;}
@@ -16124,8 +16157,12 @@ function openSharedReplay(id){
 /* ═══════════════ versions ═══════════════
    What version this is, and what each one added. A delver remembers the
    version they were made on, so a run that started on an older build says so. */
-var GAME_VERSION='0.28';
+var GAME_VERSION='0.28.1';
 var VERSIONS=[
+ {v:'0.28.1',d:'23 Nov 2026',n:[
+  'Your arrows, throws and workings now fly over anything lower than you — tables, braziers, troughs, lecterns — and between bars, the same as the things shooting at you always could. Walls, columns, statues, shelves, crates, machines, looms, trees and shut doors still stop them (a shut door used to let them through).',
+  'Shots fly straight over water, blood, mud and the rest. Something hiding under the surface only stops a shot if you aimed at that very square; otherwise the shot passes over it to what you were shooting at.'
+ ]},
  {v:'0.28',d:'19 Nov 2026',n:[
   'Each god now likes and hates the same things every run (its temper and the gifts it wants are still random). Old saves switch over; clues that are no longer true are dropped.',
   'A god that hates haste no longer counts going down to rest or to get away. It only minds you skipping a floor: down within 120 turns of arriving, having seen less than a third of it, unhurt and not being chased.',
