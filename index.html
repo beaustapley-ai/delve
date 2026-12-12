@@ -1213,22 +1213,22 @@ var TRAP_COLORS=['#B04A44','#C89A50','#6E9280','#8B7BC8','#4E8C9E','#C46A8A','#9
          the colour of its make instead, because that is the thing you want
          to read first, and its mark already says what it is. */
 var KIND={
-  weapon:{n:'weapon', g:')', c:'#C3BCAD', gear:1, d:'something to swing'},
+  weapon:{n:'weapon', g:')', c:'#C3BCAD', gear:1, d:'something to swing — the mark says which kind: ) sword  † knife  Ŧ club or hammer  ¬ axe  ¦ spear  ſ staff  } bow'},
   armor: {n:'armour', g:'[', c:'#9BAAB8', gear:1, d:'something to wear'},
   unique:{n:'named',  g:'♦', c:'#E0B24A', gear:1, d:'a thing with a name of its own'},
   potion:{n:'potion', g:'!', c:'#B84A44', d:'a flask — drink it and find out'},
   scroll:{n:'scroll', g:'?', c:'#9B86D8', d:'one reading, then it is ash'},
   book:  {n:'book',   g:'≣', c:'#5D93C8', d:'a working you can read again'},
   ring:  {n:'ring',   g:'=', c:'#CE7BAE', d:'worn, and not always willingly'},
-  food:  {n:'food',   g:'~', c:'#83A855', d:'eat it'},
+  food:  {n:'food',   g:'♣', c:'#83A855', d:'eat it'},
   drink: {n:'drink',  g:'¤', c:'#47A69C', d:'drink it'},
   kit:   {n:'kit',    g:'⌥', c:'#C2794A', d:'a tool — picks, trip-stones, darts, bandage, stone'},
-  relic: {n:'relic',  g:'†', c:'#C4A878', d:'worth more on an altar than in a pocket'},
+  relic: {n:'relic',  g:'∆', c:'#C4A878', d:'worth more on an altar than in a pocket'},
   gold:  {n:'gold',   g:'*', c:'#E3C25C', d:'coin'},
   ammo:  {n:'arrows', g:'↑', c:'#9A9184', d:'for the bow'},
   bag:   {n:'bag',    g:'∩', c:'#7D5F3E', d:'carries more than your hands'},
   chest: {n:'chest',  g:'▨', c:'#9A6B38', d:'locked, until it is not'},
-  cache: {n:'strongbox',g:'⌂', c:'#8A94A0', d:'bolted down — leave things for the next run'},
+  cache: {n:'strongbox',g:'⌂', c:'#8A94A0', d:'bolted down and shared — anything left in it is there for whoever comes next, you or anyone else'},
   bones: {n:'remains',g:'☗', c:'#D2C8AE', d:'someone who came down before you'},
   page:  {n:'page',   g:'§', c:'#EDE6DA', d:'a scrap of the story'},
   wand:  {n:'wand',   g:'⍠', c:'#6E5FA8', d:'a working wound into a stick — charges, not focus'},
@@ -1275,14 +1275,32 @@ var STUFF={
 
 var WEAPONS=[
  {n:'a club',at:2,k:'heavy',fit:0.5},
- {n:'a knife',at:2,k:'blade',thr:1},{n:'a notched sword',at:4,k:'blade'},
- {n:'a pair of knives',at:3,k:'blade',crit:.25,thr:1},{n:'a hooked blade',at:5,k:'blade',crit:.2},
+ {n:'a knife',at:2,k:'knife',crit:.1,thr:1},{n:'a notched sword',at:4,k:'blade'},
+ {n:'a pair of knives',at:3,k:'knife',crit:.25,thr:1},{n:'a hooked blade',at:5,k:'blade',crit:.2},
  {n:'a short bow',at:4,k:'bow'},{n:'a horn bow',at:6,k:'bow'},
  {n:'an ashwood staff',at:3,k:'staff'},{n:'a rune staff',at:6,k:'staff'},
  {n:'a censer chain',at:5,k:'heavy'},{n:'a maul',at:8,k:'heavy'},
  {n:'a boar spear',at:5,k:'reach'},{n:'a long pike',at:7,k:'reach'},
- {n:'a miner\u2019s pick',at:6,k:'heavy',digs:1}
+ {n:'a miner\u2019s pick',at:6,k:'heavy',digs:1},
+ /* v0.29 — appended, never reordered: weapons are filed by number in saves */
+ {n:'a hatchet',at:3,k:'axe',thr:1},{n:'a bearded axe',at:6,k:'axe'},{n:'a great axe',at:9,k:'axe',fit:0.92},
+ {n:'a stiletto',at:3,k:'knife',crit:.3,thr:1},{n:'a long knife',at:4,k:'knife',crit:.2,thr:1},
+ {n:'a broadsword',at:6,k:'blade'},{n:'a war hammer',at:7,k:'heavy'},
+ {n:'a quarterstaff',at:4,k:'staff'},{n:'a longbow',at:7,k:'bow'},
+ {n:'a glaive',at:8,k:'reach'},{n:'a javelin',at:4,k:'reach',thr:1}
 ];
+/* which weapon turns up: bows are scarce on the first four floors and common
+   after the fifth, when darts stop turning up to stand in for them */
+function pickWeapon(d){
+  d=d||depth||1;var pool=[];
+  WEAPONS.forEach(function(W,i){
+    var w=4;
+    if(W.k==='bow')w=d<=4?1:(d>=6?9:5);
+    if(W.at>=7&&d<4)w=1;
+    for(var k=0;k<w;k++)pool.push(i);
+  });
+  return pool[rnd(pool.length)];
+}
 var ARMORS=[{n:'cloth wrap',df:1},{n:'scaled mail',df:3},{n:'a mask fragment',df:5},{n:'brand-plate',df:7}];
 
 var UNIQUES=[
@@ -1297,7 +1315,7 @@ var UNIQUES=[
    Each does something besides its numbers: burns, opens wounds, stuns, takes
    a little life back, or hurts whatever hits the one wearing it. */
  {n:'the Ashcutter’s Cleaver',at:9,k:'heavy',r:3,burns:1,trophy:'the Ashcutter',lore:'Still warm at the edge. It sets alight a third of what it bites.'},
- {n:'Nine-Fingers’ Knife',at:7,k:'blade',r:3,crit:.3,thr:1,trophy:'Nine-Fingers',lore:'Balanced for throwing and for not being seen to throw. It finds the gap more often than it should.'},
+ {n:'Nine-Fingers’ Knife',at:7,k:'knife',r:3,crit:.3,thr:1,trophy:'Nine-Fingers',lore:'Balanced for throwing and for not being seen to throw. It finds the gap more often than it should.'},
  {n:'the Kiln Widow’s Veil',df:6,r:3,armor:1,thorns:1,trophy:'the Kiln Widow',lore:'Ash-grey gauze that is hot to the touch. Whatever strikes you through it is burned for the trouble.'},
  {n:'the Weir Warden’s Hook',at:10,k:'reach',r:3,stun:1,trophy:'the Weir Warden',lore:'A boathook from a weir that no longer has a river. It pulls things off their feet.'},
  {n:'Salt Hollis’ Longbow',at:9,k:'bow',r:4,trophy:'Salt Hollis',lore:'Strung with something that was never gut. It draws long and it draws quiet.'},
@@ -1308,7 +1326,7 @@ var UNIQUES=[
  {n:'the Antler Judge’s Crown',df:9,r:4,armor:1,thorns:1,trophy:'the Antler Judge',lore:'Antler bound in iron. Whatever comes at you comes onto the points.'},
  {n:'Thistlebones’ Thornbow',at:11,k:'bow',r:4,bleeds:1,trophy:'Thistlebones',lore:'Its arrows come off it barbed, whatever they were when you nocked them.'},
  {n:'the Grove Sentence’s Staff',at:13,k:'staff',r:5,leech:1,trophy:'the Grove Sentence',lore:'A staff of living wood that drinks a little from everything it touches, and shares.'},
- {n:'the Sixth Clerk’s Quill-knife',at:13,k:'blade',r:5,crit:.35,trophy:'the Sixth Clerk',lore:'Made for scraping a wrong number off a page. It is very good at finding the exact place.'},
+ {n:'the Sixth Clerk’s Quill-knife',at:13,k:'knife',r:5,crit:.35,trophy:'the Sixth Clerk',lore:'Made for scraping a wrong number off a page. It is very good at finding the exact place.'},
  {n:'the Unnumbered Plate',df:11,r:5,armor:1,thorns:1,trophy:'the Unnumbered',lore:'No count on it anywhere. Blows that land on it are answered.'},
  {n:'the Last Auditor’s Rod',at:16,k:'heavy',r:5,stun:1,leech:1,trophy:'the Last Auditor',lore:'The rod that ruled the last column. Each blow balances a little of what was owed you.'}
 ];
@@ -1553,8 +1571,8 @@ var SPELLS=[
  {id:'cleanse',n:'cleanse',t:'lifts poison, bleeding and curse',fp:4},
  {id:'terror',n:'terrify',t:'drives back everything that can hear',fp:5},
  {id:'key',n:'unlock',t:'opens one locked thing \u2014 a door, a chest, a sealed gate, or the grate over a stair',unbind:1,fp:4},
- {id:'name',n:'identify',t:'names one thing you carry',pick:1,fp:2},
- {id:'reading',n:'identify everything',t:'names everything you carry',fp:4},
+ {id:'name',n:'identify',t:'names one magical thing you carry \u2014 a flask, scroll, ring, wand, book, or gear with a working in it',pick:1,fp:2},
+ {id:'reading',n:'identify everything',t:'names every magical thing you carry',fp:4},
  {id:'shatter',n:'break stone',t:'blows a hole through stone in a line',aim:1,unbind:1,fp:5},
  {id:'thorn',n:'barbed bolt',t:'opens everything it passes',aim:1,fp:4},
  {id:'drain',n:'drain life',t:'takes life from what it hits and gives it to you',aim:1,fp:5},
@@ -1573,15 +1591,35 @@ var SPELLS=[
  {id:'sleet',n:'sleet',t:'slows everything close to you, and stings it',fp:5},
  {id:'miasma',n:'miasma',t:'breaks a cloud of poison where it lands',aim:1,fp:6},
  {id:'sap',n:'sap strength',t:'takes the strength out of what it hits',aim:1,fp:3},
- {id:'arc',n:'arc spark',t:'a spark that jumps on to the next thing',aim:1,fp:4}
+ {id:'arc',n:'arc spark',t:'a spark that jumps on to the next thing',aim:1,fp:4},
+ /* v0.29 — appended. The mundane naming, and the fighting manuals: techniques
+    learned from drawings, by the body rather than the book-learning. A manual
+    is never a scroll and never turns up in a binding of workings. */
+ {id:'appraise',n:'appraise',t:'tells you what every plain thing you carry is \u2014 food, drink, and the make of ordinary weapons and armour',fp:2},
+ {id:'dash',n:'Dash',t:'two squares in one move, any of the eight ways \u2014 over water, blood, fire, a trap or a gap',aim:1,fp:2,martial:1,st:'body'},
+ {id:'whirl',n:'Whirlwind',t:'one full swing at everything beside you',fp:4,martial:1,st:'arms'},
+ {id:'crushb',n:'Crushing Blow',t:'one strike for double damage that knocks it back a pace',aim:1,fp:3,martial:1,st:'arms'},
+ {id:'riposte',n:'Riposte',t:'for eight turns, the first blow that comes at you is turned aside and answered',fp:3,martial:1,st:'arms'},
+ {id:'swind',n:'Second Breath',t:'catch your breath: a quarter of your health back',fp:4,martial:1,st:'body'},
+ {id:'sweep',n:'Leg Sweep',t:'everything beside you goes down and loses a turn',fp:3,martial:1,st:'arms'},
+ {id:'stance',n:'Iron Stance',t:'+6 defence for ten turns',fp:3,martial:1,st:'body'}
 ];
+/* a scroll is never a fighting manual */
+function scrollIdx(){var i;do{i=rnd(SPELLS.length);}while(SPELLS[i].martial);return i;}
+function martialIdx(){
+  var pool=[];SPELLS.forEach(function(sp,i){if(!sp.martial)return;
+    var w=(P&&P.learned&&P.learned['s'+i])?1:4;if(sp.id==='dash')w+=3;
+    for(var k=0;k<w;k++)pool.push(i);});
+  return pool[rnd(pool.length)];
+}
 
 /* the covers a working copy comes in — cosmetic, but a book is a book */
 var BOOK_LOOKS=['a grey-bound','a pinned','a waxed','a stitched','a plain','a charred',
  'a water-stained','a heavy','a thin','a brass-cornered','a rope-bound','a split-spine',
  'a tallow-spotted','a hide-wrapped','a nailed','a lead-backed','a sooted','a soft-covered',
  'a wire-sewn','a warped','a slate-grey','a rain-swollen','a twine-tied',
- 'a vellum','a gilt-edged','a mould-spotted','a cord-wrapped','a scorched','an oilskin','a bone-clasped','a salt-crusted','a wax-sealed','a ribboned'];
+ 'a vellum','a gilt-edged','a mould-spotted','a cord-wrapped','a scorched','an oilskin','a bone-clasped','a salt-crusted','a wax-sealed','a ribboned',
+ 'a cloth-bound','a leather-strapped','a sun-faded','a pitch-sealed','a knotted','a grease-thumbed','a cracked','a twice-bound'];
 
 /* What a working is called before you know what it does. Titles, not effects —
    the sort of thing somebody wrote on a page they did not expect you to read. */
@@ -1594,7 +1632,9 @@ var SCROLL_LOOKS=[
  'the name of the fourth','the closing argument','what the water said','a line of salt',
  'the last of the light','the given hour','an order, unsigned',
  'the cold psalm','a recipe for green','what the wick said','a list of wounds','the drawn breath',
- 'a fair copy','the rope-maker\u2019s count','the cinder catechism'];
+ 'a fair copy','the rope-maker\u2019s count','the cinder catechism',
+ 'the tallyman\u2019s rule','a page of plain words','the honest weight','the market list',
+ 'a stair-guard\u2019s drill','the footwork','a page of little figures','the iron lesson'];
 
 /* ═══════════════ what you can eat and drink ═══════════════
 
@@ -2335,7 +2375,28 @@ var LORE=[
 {b:4,k:'sound',t:'the stair, from below',x:'Someone is coming up. They are taking their time. There is no floor below this one.'},
 {b:4,k:'inscription',t:'the mark, at the bottom',x:'The same mark that is cut above the stair, cut again down here \u2014 and the dot is missing. Not worn off. Never cut. Whatever this level is, there is no longer a second in it for anything to be decided in.',mark:1},
 {b:4,k:'record',t:'a warder\u2019s last entry',x:'"The door is unlocked. It has always been unlocked. I have written this on every floor on my way down and they have read it on every floor and kept walking."'},
-{b:4,k:'note',t:'what the count is for',x:'"I had it wrong. I thought something was counting us. It is a mark on a wall doing what a mark does, and it does not know we are here. That is the part I cannot get past."'}
+{b:4,k:'note',t:'what the count is for',x:'"I had it wrong. I thought something was counting us. It is a mark on a wall doing what a mark does, and it does not know we are here. That is the part I cannot get past."'},
+ /* v0.29 — appended: leaves that carry the answers to riddles (ra) */
+ {b:0,k:'note',t:'a contract, burned at one corner',x:'The terms were read aloud by a flame, which kisses without a mouth. Each signer gave their name for the fee and got warmth back. Nobody asked what it did with the names.',ra:'a flame'},
+ {b:0,k:'inscription',t:'words above a cold fireplace',x:'Build a hearth out of what you are ashamed of. It burns just as well. It will still keep you warm, and that is the worst of it.',ra:'a hearth'},
+ {b:0,k:'record',t:'a mason’s tally',x:'Third course of brick on the left wall: one ember laid in behind the mortar, by order. Kept back, the order said. Not wasted. Kept.',ra:'an ember'},
+ {b:1,k:'note',t:'a fisher’s lament',x:'We cast the net below the second ledge and drew it up full of minds instead of fish. They were not drowned. They were listening. We cut the net loose.',ra:'a net'},
+ {b:1,k:'lyric',t:'a verse about the water',x:'The tide comes in and takes the footprints, every one, and keeps the walkers that made them. It is not cruel. It is tidy.',ra:'the tide'},
+ {b:1,k:'painting',t:'a painted shoreline',x:'From the far side of the room it is a shore, with a light on it. Walk to it and it is a wall. Someone has written MIRAGE under it, and then, smaller, sorry.',ra:'a mirage'},
+ {b:1,k:'record',t:'a diver’s account',x:'Grit got in, and the shell spent years apologising for it, layer on layer, until the apology was a pearl. Then we cut it out. That is what we do with apologies down here.',ra:'a pearl'},
+ {b:2,k:'note',t:'a tailor’s scrap',x:'Break a thing properly, mend it with care, and a mended thing is worth more than it was whole. The seam is the proof somebody stayed.',ra:'a mended thing'},
+ {b:2,k:'sound',t:'a sound from the loom-rooms',x:'A string goes, somewhere above you, at the exact moment it tears — one note, very clear. Then the weaving starts again.',ra:'a string'},
+ {b:2,k:'inscription',t:'cut beside a stopped wheel',x:'The machine absolves nobody. It only turns, and it only turns if it is fed. Whoever cut this did not say what with.',ra:'a machine'},
+ {b:2,k:'note',t:'a surgeon’s margin note',x:'Where the worst of it happened the skin heals silver. A scar is only a seam the body sewed itself, without asking permission.',ra:'a scar'},
+ {b:3,k:'painting',t:'a ceiling of leaves',x:'Painted overhead, leaf by leaf, until the canopy has taken the whole sky. The painter left one gap. You can see nothing through it.',ra:'a canopy'},
+ {b:3,k:'record',t:'a hunting ledger',x:'Catches, this season: eleven. Snares sprung: none. Note for the next keeper — nothing here hunts. Every one of them, it walked in.',ra:'it walked in'},
+ {b:4,k:'inscription',t:'letters at the foot of a stair',x:'The stair enters the last floor and does not leave it. There is no stair up out of the last floor. There never needed to be.',ra:'the last floor'},
+ {b:4,k:'sound',t:'a voice in an empty hall',x:'You call out and the room answers in your own voice, a little late. That is not the voice. That is an echo — what the room does with it.',ra:'an echo'},
+ {b:4,k:'note',t:'a stonemason’s rule',x:'Everything that lasts is worn. The step is hollowed, the rail is bright. Wear is the only thing every lasting thing has on.',ra:'wear'},
+ {b:3,k:'note',t:'a novice’s complaint',x:'They let us walk out whenever we like. The door is open. Still a cell, though — it is a habit, and you take it with you.',ra:'a habit'},
+ {b:4,k:'inscription',t:'scratched on a gate',x:'A riddle is finished the moment you understand it. So is a gate, and so, I think, is a person.',ra:'a riddle'},
+ {b:2,k:'note',t:'a tool-maker’s note',x:'Nobody asks a hammer whether it agrees. That is what makes it a tool. I have started to ask mine, which is how I know I have been down here too long.',ra:'whether it agrees'},
+ {b:4,k:'record',t:'a list of the names of delvers',x:'Names, and beside each the reason they gave at the top of the stair. They are all different. They all come to the same thing: wanting something.',ra:'wanting something'}
 ];
 
 /* ═══════════════ the opening ═══════════════ */
@@ -2647,7 +2708,7 @@ function aptCap(k,cls){return apt(k,cls)*1.4;}
 
 var CLASSES=[
 {id:'sellsword',n:'Sellsword',tag:'has done this work before',
- hand:['blade','heavy','reach'],poor:['staff','bow'],
+ hand:['blade','heavy','axe','reach'],poor:['staff','bow'],
  t:'Armour, a notched sword, and no interest in what any of it means.',
  lit:42,hp:46,atk:7,def:5,sight:6,foc:9,ammo:6,gold:40,god:'rule',w:'a notched sword',ar:'scaled mail',
  a1:{n:'Cleave',c:2,t:'strike everything adjacent'},
@@ -2662,13 +2723,13 @@ var CLASSES=[
   {n:'Shield Wall',br:1,lv:3,req:'Veteran',t:'Brace sends back 4 damage at anything that hits you, and 1 more for every three floors down.',ap:function(){P.sk.reflect=4;}},
   {n:'Unflinching',br:1,lv:5,req:'Shield Wall',t:'Bleeding and stuns last half as long.',ap:function(){P.clean=true;P.sk.tough=1;}},
   {n:'Iron Wall',br:1,lv:8,req:'Unflinching',t:'Brace gives +9 defence instead of +5, and nothing can grab or hold you while you are braced.',ap:function(){P.sk.ironWall=1;}},
-  {n:'Campaign Repairs',br:2,lv:1,t:'You work the scorching and warping out of your own metal, at a rest.',ap:function(){P.sk.mend='metal';}},
-  {n:'Contract Clause',br:2,lv:3,req:'Campaign Repairs',t:'Every kill pays: 3 gold a head, and 1 more for every two floors down.',ap:function(){P.sk.bounty=3;}},
+  {n:'Campaign Repairs',br:2,lv:1,t:'+2 defence, and you work the scorching and warping out of your own metal at a rest.',ap:function(){P.def+=2;P.sk.mend='metal';}},
+  {n:'Contract Clause',br:2,lv:3,req:'Campaign Repairs',t:'Every kill pays: 3 gold a head (1 more for every two floors down) and closes 1 wound.',ap:function(){P.sk.bounty=3;P.lifesteal+=1;}},
   {n:'Second Wind',br:2,lv:5,req:'Contract Clause',t:'When a kill drops you below a third, heal a fifth of your health. Once a floor.',ap:function(){P.sk.secondWind=1;}},
   {n:'Battle Rhythm',br:2,lv:8,req:'Second Wind',t:'Every kill gives you back 1 FP.',ap:function(){P.sk.rhythm=1;}}]},
 
 {id:'hunter',n:'Hunter',tag:'reads ground and keeps a distance',
- hand:['bow','blade'],poor:['heavy'],
+ hand:['bow','knife','dart'],poor:['heavy'],
  t:'A short bow, a quiet step, and the habit of counting who went down before you.',
  lit:55,hp:48,atk:6,def:4,sight:9,foc:8,ammo:30,gold:35,god:'rule',w:'a short bow',ar:'cloth wrap',
  a1:{n:'Mark',c:2,t:'the next three hits on one target bite deeper'},
@@ -2679,17 +2740,17 @@ var CLASSES=[
   {n:'Killing Distance',br:0,lv:3,req:'Steady Hand',t:'Shots and bolts that travel four squares or more do 40% more damage.',ap:function(){P.sk.far=0.4;}},
   {n:'Second Quiver',br:0,lv:5,req:'Killing Distance',t:'Volley goes through five squares instead of three.',ap:function(){P.sk.volley=5;}},
   {n:'Pinning Shot',br:0,lv:8,req:'Second Quiver',t:'One arrow in four pins what it hits to the floor for a turn.',ap:function(){P.sk.pin=0.25;}},
-  {n:'Snare Sense',br:1,lv:1,t:'A trap you step on only does half to you.',ap:function(){P.sk.trapSoft=0.5;}},
+  {n:'Snare Sense',br:1,lv:1,t:'A trap you step on only does half to you, and +1 to finding traps.',ap:function(){P.sk.trapSoft=0.5;P.eye=(P.eye||0)+1;}},
   {n:'Tracker',br:1,lv:3,req:'Snare Sense',t:'Awake things are marked on your map while they are moving, and you catch traps as you pass them.',ap:function(){P.sk.track=1;P.sk.walkEye=Math.max(P.sk.walkEye||0,1);}},
   {n:'Cold Eye',br:1,lv:5,req:'Tracker',t:'What is trying not to be seen is much easier to spot \u2014 including what waits under water, in webs and in reeds.',ap:function(){P.sk.unseen=2;}},
   {n:'Rigger',br:1,lv:8,req:'Cold Eye',t:'A trap you lift and set again does twice the damage and catches anything, hands or no.',ap:function(){P.sk.rig=1;}},
-  {n:'Bowyer',br:2,lv:1,t:'You mend your own wood and gut, at a rest.',ap:function(){P.sk.mend='wood';}},
+  {n:'Bowyer',br:2,lv:1,t:'+3 shot damage, and you mend your own wood and gut at a rest.',ap:function(){P.shotBonus+=3;P.sk.mend='wood';}},
   {n:'Fletcher',br:2,lv:3,req:'Bowyer',t:'+10 arrows now, and you walk back for what you loosed \u2014 one recovered every fourteen turns, never more than you have shot.',ap:function(){P.ammo+=10;P.sk.fletch=1;}},
-  {n:'Long Practice',br:2,lv:5,req:'Fletcher',t:'Dark floors take one less square of sight from you.',ap:function(){P.sk.darkEye=(P.sk.darkEye||0)+1;}},
+  {n:'Long Practice',br:2,lv:5,req:'Fletcher',t:'+1 sight, and dark floors take one less square of sight from you.',ap:function(){P.sightExtra=(P.sightExtra||0)+1;P.sk.darkEye=(P.sk.darkEye||0)+1;}},
   {n:'Forager',br:2,lv:8,req:'Long Practice',t:'On every floor you reach for the first time, you turn up something to eat or drink.',ap:function(){P.sk.forage=1;}}]},
 
 {id:'lamplighter',n:'Lamplighter',tag:'carries the light and the workings',
- hand:['staff','blade'],poor:['heavy','bow'],
+ hand:['staff','knife'],poor:['heavy','axe','bow'],
  t:'Thin, unarmoured, carrying an ashwood staff and more nerve than sense.',
  lit:82,hp:30,atk:3,def:2,sight:12,foc:15,ammo:3,gold:45,god:'count',w:'an ashwood staff',ar:null,
  a1:{n:'Emberbolt',c:2,t:'fire down a line'},
@@ -2697,20 +2758,20 @@ var CLASSES=[
  branches:['Flame','Ward','Lore'],
  skills:[
   {n:'Hot Ember',br:0,lv:1,t:'Emberbolt hits for +10, and 15% harder.',ap:function(){P.sk.ember=10;P.sk.emberMul=0.15;}},
-  {n:'Ashwood Bond',br:0,lv:3,req:'Hot Ember',t:'Focus returns as fast as it does for a staff, whatever you are holding.',ap:function(){P.sk.focFast=1;}},
+  {n:'Ashwood Bond',br:0,lv:3,req:'Hot Ember',t:'+3 maximum focus, and focus returns as fast as it does for a staff, whatever you are holding.',ap:function(){P.sk.focFast=1;P.focMax+=3;P.foc+=3;}},
   {n:'Kindling',br:0,lv:5,req:'Ashwood Bond',t:'Emberbolt sets what it hits alight, and burns webs and growth out of its way.',ap:function(){P.sk.kindle=1;}},
   {n:'Wildfire',br:0,lv:8,req:'Kindling',t:'Emberbolt goes through everything in its line.',ap:function(){P.sk.wildfire=1;}},
   {n:'Standing Ward',br:1,lv:1,t:'Ward soaks 24 more and does not drop between floors.',ap:function(){P.sk.ward=24;}},
   {n:'Thin Skin, Quick Mind',br:1,lv:3,req:'Standing Ward',t:'+12% maximum health (at least 14), healed the same.',ap:function(){hpPct(0.12,14);}},
-  {n:'Lamp Oil',br:1,lv:5,req:'Thin Skin, Quick Mind',t:'Your lamp never gutters: blinding lasts half as long on you.',ap:function(){P.sk.lampOil=1;}},
+  {n:'Lamp Oil',br:1,lv:5,req:'Thin Skin, Quick Mind',t:'+1 sight, and your lamp never gutters: blinding lasts half as long on you.',ap:function(){P.sk.lampOil=1;P.sightExtra=(P.sightExtra||0)+1;}},
   {n:'Warded Mind',br:1,lv:8,req:'Lamp Oil',t:'While a ward is on you, nothing can hold you, muddle you or put out your light.',ap:function(){P.sk.wardMind=1;}},
   {n:'Deep Well',br:2,lv:1,t:'+5 maximum focus, filled.',ap:function(){P.focMax+=5;P.foc=P.focMax;}},
   {n:'Second Reading',br:2,lv:3,req:'Deep Well',t:'Scrolls have a 40% chance not to be consumed.',ap:function(){P.sk.scroll=0.4;}},
-  {n:'Scholar of Seams',br:2,lv:5,req:'Second Reading',t:'Seams start showing themselves to you as you pass.',ap:function(){P.sk.walkEye=2;}},
+  {n:'Scholar of Seams',br:2,lv:5,req:'Second Reading',t:'Seams and traps show themselves as you pass, and +2 to searching.',ap:function(){P.sk.walkEye=2;P.seek=(P.seek||0)+2;}},
   {n:'Lamp-wright',br:2,lv:8,req:'Scholar of Seams',t:'You mend whatever you are carrying, at a rest \u2014 even the strange things.',ap:function(){P.sk.mend='all';}}]},
 
 {id:'cutpurse',n:'Cutpurse',tag:'quick hands, quicker exits',
- hand:['blade','bow'],poor:['heavy','reach'],
+ hand:['knife','dart','blade'],poor:['heavy','axe','reach'],
  t:'Two knives, quick hands, and the sense to use them on things that have not seen you yet.',
  lit:60,hp:46,atk:7,def:4,sight:8,foc:11,ammo:14,gold:90,god:'count',w:'a pair of knives',ar:'cloth wrap',
  a1:{n:'Vanish',c:5,t:'everything loses you for four turns'},
@@ -2725,7 +2786,7 @@ var CLASSES=[
   {n:'Twin Knives',br:1,lv:3,req:'Knife Work',t:'One strike in six lands twice.',ap:function(){P.quick+=0.16;}},
   {n:'Bleed Them',br:1,lv:5,req:'Twin Knives',t:'A third of your melee hits open a wound that keeps bleeding.',ap:function(){P.sk.knifeBleed=0.33;}},
   {n:'Red Work',br:1,lv:8,req:'Bleed Them',t:'Critical hits do 2.4\u00d7 instead of 1.7\u00d7.',ap:function(){P.sk.critMul=2.4;}},
-  {n:'Trapwise',br:2,lv:1,t:'You can always tell what kind of trap you have found.',ap:function(){P.sk.trapRead=1;traps.forEach(function(t){if(t.found)t.known=1;});}},
+  {n:'Trapwise',br:2,lv:1,t:'You can always tell what kind of trap you have found, and +1 to finding and disarming them.',ap:function(){P.sk.trapRead=1;P.eye=(P.eye||0)+1;traps.forEach(function(t){if(t.found)t.known=1;});}},
   {n:'Lockbreaker',br:2,lv:2,req:'Trapwise',t:'Locked chests open to you far more often.',ap:function(){P.picklock=(P.picklock||0)+45;}},
   {n:'Odd Jobs',br:2,lv:4,req:'Lockbreaker',t:'You mend your own metal and wood, at a rest.',ap:function(){P.sk.mend='both';}},
   {n:'Fence',br:2,lv:4,req:'Lockbreaker',t:'Traders pay you 12% more of what a thing is worth, and take 12% off what they ask.',ap:function(){P.sk.fence=1;}},
@@ -2733,7 +2794,7 @@ var CLASSES=[
   {n:'Light Finger',br:2,lv:9,req:'Deep Pockets',t:'Every floor you enter, something loose finds its way to you.',ap:function(){P.sk.finder=1;}}]},
 
 {id:'bellringer',n:'Bellringer',tag:'knows the prayers and the iron',
- hand:['heavy','staff'],poor:['bow'],
+ hand:['heavy','staff'],poor:['bow','dart'],
  t:'A censer on a chain, a set of prayers, and the training to use both on things that do not want it.',
  lit:90,hp:34,atk:4,def:3,sight:7,foc:14,ammo:4,gold:25,god:'choir',w:'a censer chain',ar:'scaled mail',
  a1:{n:'Toll',c:3,t:'everything adjacent is hurt and stunned'},
@@ -2743,17 +2804,18 @@ var CLASSES=[
   {n:'Iron Bell',br:0,lv:1,t:'Toll hits everything within two tiles.',ap:function(){P.sk.toll=2;}},
   {n:'Censer Work',br:0,lv:3,req:'Iron Bell',t:'Your weapon stuns on a quarter of hits.',ap:function(){P.sk.stun=0.25;}},
   {n:'Great Toll',br:0,lv:6,req:'Censer Work',t:'Toll does half again as much and leaves them reeling a turn longer.',ap:function(){P.sk.tollMul=1.5;}},
+  {n:'Ringing Iron',br:0,lv:8,req:'Great Toll',t:'+4 attack, and every heavy blow you land has a third more chance to stun.',ap:function(){P.atk+=4;P.sk.stun=(P.sk.stun||0)+0.15;}},
   {n:'Greater Mend',br:1,lv:1,t:'Mend closes twice as much.',ap:function(){P.sk.mendX=2;}},
   {n:'Absolution',br:1,lv:3,req:'Greater Mend',t:'Poison and bleeding run out twice as fast.',ap:function(){P.clean=true;}},
   {n:'Last Rites',br:1,lv:5,req:'Absolution',t:'Kills heal you 2, and 1 more for every four floors down.',ap:function(){P.lifesteal+=2;P.sk.rites=1;}},
   {n:'Consecrate',br:1,lv:7,req:'Last Rites',t:'An altar closes your wounds while you stand on it \u2014 once a floor, and then it is spent.',ap:function(){P.sk.altar=1;}},
-  {n:'Litany',br:2,lv:1,t:'Your god is ready to hear you again a quarter sooner after it answers.',ap:function(){P.sk.pray=25;}},
+  {n:'Litany',br:2,lv:1,t:'+3 maximum focus, and your god is ready to hear you again a quarter sooner after it answers.',ap:function(){P.sk.pray=25;P.focMax+=3;P.foc+=3;}},
   {n:'Unbinding',br:2,lv:3,req:'Litany',t:'Curses settle on you half as often, and a hold on your gear can always be worked off.',ap:function(){P.sk.unbind=1;}},
   {n:'Founder\u2019s Hand',br:2,lv:5,req:'Unbinding',t:'You mend metal, at a rest, and it comes back blessed one time in four.',ap:function(){P.sk.mend='metal';P.sk.mendBless=1;}},
   {n:'Weight of Office',br:2,lv:7,req:'Founder\u2019s Hand',t:'+15% maximum health (at least 18), healed the same.',ap:function(){hpPct(0.15,18);}}]},
 
 {id:'idiot',n:'Village Idiot',tag:'no trade, no training, no quit',
- hand:['heavy','blade'],poor:['bow','staff'],
+ hand:['heavy','axe'],poor:['bow','staff'],
  t:'A club somebody left in a ditch, no coat and no trade. What you have is time, a willingness to keep walking, and dumb luck. In numbers: you need 70% more experience than anyone else for each level; bows and staves are clumsy in your hands (\u221240% of their attack); and one find in twenty comes out a step rarer than it rolled.',
  lit:18,hp:15,atk:5,def:0,sight:7,foc:4,ammo:0,gold:8,god:'rule',w:'a club',ar:null,
  slowXp:1.7,luck:0.05,
@@ -2768,13 +2830,14 @@ var CLASSES=[
   {n:'Lucky',br:1,lv:1,t:'More to find: enemies are 10 points likelier to drop an item, and searched furniture 8 points likelier to have something in it.',ap:function(){P.greed=true;}},
   {n:'Strong Back',br:1,lv:3,req:'Lucky',t:'Ten more things in the pack.',ap:function(){P.packBonus=(P.packBonus||0)+10;}},
   {n:'Fool\u2019s Luck',br:1,lv:6,req:'Strong Back',t:'One blow in seven that would land on you misses entirely.',ap:function(){P.sk.dodge=(P.sk.dodge||0)+0.14;}},
+  {n:'Charmed Life',br:1,lv:8,req:'Fool\u2019s Luck',t:'Dumb luck doubles: one find in ten comes out a step rarer than it rolled, and +12% maximum health.',ap:function(){P.sk.luck2=1;hpPct(0.12,10);}},
   {n:'Slow Learner',br:2,lv:1,t:'You catch up, mostly. Each level now takes 15% more experience than other classes need, instead of 70% more. It took long enough.',ap:function(){P.sk.slowLearn=1;}},
   {n:'Picked It Up',br:2,lv:3,req:'Slow Learner',t:'Bows and staves stop being clumsy for you: no more \u221240% to their attack. They count as ordinary weapons (not taught ones, so no +15% either).',ap:function(){P.sk.anyHands=1;}},
-  {n:'Odd Jobs',br:2,lv:5,req:'Picked It Up',t:'Each rest, you mend one worn metal or wooden thing you carry: notches, warping and scorching gone, one step of rust off.',ap:function(){P.sk.mend='both';}},
-  {n:'Worked It Out',br:2,lv:7,req:'Odd Jobs',t:'+6 maximum focus, filled.',ap:function(){P.focMax+=6;P.foc=P.focMax;}}]},
+  {n:'Odd Jobs',br:2,lv:5,req:'Picked It Up',t:'+2 attack and +2 defence, and each rest you mend one worn metal or wooden thing you carry: notches, warping and scorching gone, one step of rust off.',ap:function(){P.sk.mend='both';P.atk+=2;P.def+=2;}},
+  {n:'Worked It Out',br:2,lv:7,req:'Odd Jobs',t:'+6 maximum focus, filled, and Keep Going and Sit Down cost nothing.',ap:function(){P.focMax+=6;P.foc=P.focMax;P.sk.freeIdiot=1;}}]},
 
 {id:'vigil',n:'Vigil',tag:'thin, sleepless, still standing',
- hand:['staff','reach'],poor:['heavy'],
+ hand:['reach','staff','knife'],poor:['heavy','axe'],
  t:'Set to watch the stair and never relieved. Your spear went years ago and your coat with it; what is left is the knife you eat with. You are thin, you are tired, and you have not lain down in a very long time.',
  lit:60,hp:20,atk:5,def:3,sight:10,foc:6,ammo:8,gold:55,god:'count',w:'a knife',ar:null,
  noRest:1,slowGain:1,picks:4,
@@ -2785,17 +2848,77 @@ var CLASSES=[
   {n:'Trained Eye',br:0,lv:1,t:'A long watch catches traps and seams as you pass them, unasked.',ap:function(){P.sk.walkEye=2;}},
   {n:'Sightline',br:0,lv:3,req:'Trained Eye',t:'Dark floors take one less square of sight from you.',ap:function(){P.sk.darkEye=(P.sk.darkEye||0)+1;}},
   {n:'Far Watch',br:0,lv:6,req:'Sightline',t:'Watch costs 1 less FP and shows you everything on the floor, not only what is within fourteen paces.',ap:function(){P.sk.farWatch=1;}},
+  {n:'Sentinel',br:0,lv:8,req:'Far Watch',t:'+2 sight, and one blow in ten that would land on you you saw coming and stepped from.',ap:function(){P.sightExtra=(P.sightExtra||0)+2;P.sk.dodge=(P.sk.dodge||0)+0.10;}},
   {n:'Spear Work',br:1,lv:1,t:'You strike at two paces with any weapon.',ap:function(){P.sk.reach=1;}},
   {n:'Braced',br:1,lv:3,req:'Spear Work',t:'Your guard sends 3 damage back at anything that hits you while you hold or brace.',ap:function(){P.sk.reflect=Math.max(P.sk.reflect||0,3);}},
   {n:'Nothing Gets Past',br:1,lv:5,req:'Braced',t:'Everything adjacent is slowed while you hold.',ap:function(){P.sk.holdAll=1;}},
   {n:'Unbroken',br:1,lv:8,req:'Nothing Gets Past',t:'Hold The Line takes three things getting past you to break, not one.',ap:function(){P.sk.unbroken=1;}},
   {n:'Long Night',br:2,lv:1,t:'+12% maximum health (at least 10), healed the same.',ap:function(){hpPct(0.12,10);}},
   {n:'Standing Orders',br:2,lv:3,req:'Long Night',t:'You close 1 wound every eight turns even though you cannot rest.',ap:function(){P.regen+=1;}},
-  {n:'Second Watch',br:2,lv:5,req:'Standing Orders',t:'+4 maximum focus, filled.',ap:function(){P.focMax+=4;P.foc=P.focMax;}},
+  {n:'Second Watch',br:2,lv:5,req:'Standing Orders',t:'+4 maximum focus, filled, and +10% maximum health (at least 6).',ap:function(){P.focMax+=4;P.foc=P.focMax;hpPct(0.10,6);}},
   {n:'Relief At Last',br:2,lv:7,req:'Second Watch',t:'You can rest again. It took somebody long enough.',ap:function(){P.sk.canRest=1;}}]},
 ];
 
-/* a small shared pool, so every ladder still has some variety */
+/* ═══════════════ v0.29 — Chaos ═══════════════
+   Comes down every stair as somebody else. Each descent rolls a new class:
+   its health, attack, defence, sight and focus, its weapons and its two
+   abilities. What is LEARNED stays — raised stats, workings and techniques,
+   boons, common picks, and the six steps on Chaos's own short path. */
+var CHAOS={id:'chaos',n:'Chaos',tag:'never the same delver twice',chaos:1,
+ hand:[],poor:[],
+ t:'You come down every stair as somebody else. Each time you go down a floor you become another class \u2014 their health, attack, defence, sight, focus, the weapons they were taught and their two abilities. What you learn is yours to keep: raised stats, workings and techniques, boons, and the few steps on your own short path.',
+ lit:60,hp:38,atk:5,def:3,sight:8,foc:10,ammo:10,gold:40,god:'count',w:'a knife',ar:'cloth wrap',
+ a1:{n:'(this floor\u2019s)',c:0,t:'the first ability of whatever you are this floor'},
+ a2:{n:'(this floor\u2019s)',c:0,t:'the second ability of whatever you are this floor'},
+ branches:['Constant','Drift'],
+ skills:[
+  {n:'Anchored',br:0,lv:1,t:'+10% maximum health (at least 8), healed the same, and it stays through every change.',ap:function(){hpPct(0.10,8);}},
+  {n:'Many Hands',br:0,lv:3,req:'Anchored',t:'No weapon is ever clumsy in your hands, whatever you are this floor.',ap:function(){P.sk.anyHands=1;}},
+  {n:'Still Yourself',br:0,lv:6,req:'Many Hands',t:'+3 attack and +3 defence that no change takes away.',ap:function(){P.atk+=3;P.def+=3;}},
+  {n:'Easy Change',br:1,lv:1,t:'Every change heals a quarter of your health and gives back 3 FP.',ap:function(){P.sk.easyChange=1;}},
+  {n:'Remembered Gift',br:1,lv:4,req:'Easy Change',t:'+5 maximum focus, filled.',ap:function(){P.focMax+=5;P.foc=P.focMax;}},
+  {n:'Choose the Shape',br:1,lv:7,req:'Remembered Gift',t:'When you go down, you choose what you become from three.',ap:function(){P.sk.chooseShape=1;}}
+ ]};
+CLASSES.push(CHAOS);
+APT.chaos={arms:3,body:3,craft:3,eye:3,search:3,sight:3,faith:3};
+function chaosForms(){return CLASSES.filter(function(c){return !c.chaos;});}
+function chaosCl(id){
+  var f=CLASSES.filter(function(c){return c.id===id&&!c.chaos;})[0]||chaosForms()[0];
+  var o=Object.create(f);
+  o.n=f.n+' (Chaos)';o.skills=CHAOS.skills;o.branches=CHAOS.branches;o.isChaos=1;o.formOf=f;
+  return o;
+}
+function clsLabel(){return P&&P.chaos?'Chaos':(P&&P.cl?P.cl.n:'');}
+function clsIdOf(){return P&&P.chaos?'chaos':(P?P.cls:'');}
+/* become another class: the base numbers of the old one come off, the new one's go on */
+function chaosShift(toId){
+  var old=(P.cl&&P.cl.formOf)||CLASSES.filter(function(c){return c.id===P.cls;})[0];
+  var pool=chaosForms().filter(function(c){return c.id!==P.cls;});
+  var nf=toId?CLASSES.filter(function(c){return c.id===toId;})[0]:pool[rnd(pool.length)];
+  if(!nf||!old)return;
+  var ratio=P.maxHp?P.hp/P.maxHp:1;
+  P.maxHp=Math.max(10,P.maxHp+(nf.hp-old.hp));P.hp=Math.max(1,Math.min(P.maxHp,Math.round(P.maxHp*ratio)));
+  P.atk=Math.max(1,P.atk+(nf.atk-old.atk));P.def=Math.max(0,P.def+(nf.def-old.def));
+  P.sight=Math.max(3,P.sight+(nf.sight-old.sight));
+  P.focMax=Math.max(2,P.focMax+(nf.foc-old.foc));P.foc=Math.min(P.foc,P.focMax);
+  if(old.id==='hunter')P.shotBonus=Math.max(0,(P.shotBonus||0)-2);
+  if(nf.id==='hunter')P.shotBonus=(P.shotBonus||0)+2;
+  P.braced=0;P.braceT=0;P.holding=0;
+  P.cls=nf.id;P.cl=chaosCl(nf.id);
+  P.forms=(P.forms||0)+1;
+  if(P.sk.easyChange){var h=Math.round(P.maxHp*0.25);P.hp=Math.min(P.maxHp,P.hp+h);P.foc=Math.min(P.focMax,P.foc+3);}
+  say('The stair takes who you were. You come off it '+art(nf.n)+nf.n+' \u2014 '+nf.a1.n+' and '+nf.a2.n+' are yours this floor; taught: '+(wkList(nf.hand)||'nothing')+'.','deep');
+  paint();
+}
+function chaosArrive(){
+  if(P.sk.chooseShape){
+    var pool=shuffle(chaosForms().filter(function(c){return c.id!==P.cls;})).slice(0,3);
+    modal({title:'What do you become?',flavor:'The stair asks. Choose the shape you come off it in.',narrow:1,
+      cards:pool.map(function(c){return {t:c.n,s:c.tag+' \u00b7 '+c.a1.n+' / '+c.a2.n,go:function(){closeUI();chaosShift(c.id);}};}),noClose:1});
+    return;
+  }
+  chaosShift();
+}
 /* The third card at every level, drawn from here. These are deliberately
    small and deliberately close in value: two defence against two attack
    against a point of sight is a decision, and none of them is ever the
@@ -2815,7 +2938,19 @@ var COMMON_SKILLS=[
  {n:'Steady Stomach',t:'Food and water go half as fast.',ap:function(){P.sk.thrifty=1;}},
  {n:'Broad Shoulders',t:'Four more things in the pack.',ap:function(){P.packBonus=(P.packBonus||0)+4;}},
  {n:'Set Jaw',t:'Bleeding, poison and burning run out a third faster.',ap:function(){P.sk.shrug=1;}},
- {n:'Heavy Purse',t:'What you find from here on is a little better.',ap:function(){P.greed=true;}}
+ {n:'Heavy Purse',t:'What you find from here on is a little better.',ap:function(){P.greed=true;}},
+ /* v0.29: put a kind of harm into your blows. One for the hand, one for what
+    you loose or throw; each is fixed when you take it, and grows as you go deeper */
+ {n:'Fire in the Arm',t:'Your melee hits do +2 fire (and 1 more for every four floors down), and set a third of what they hit alight.',el:1,
+  ap:function(){P.sk.meleeEl='fire';}},
+ {n:'Cold Iron',t:'Your melee hits do +2 cold (and 1 more for every four floors down), and slow a third of what they hit.',el:1,
+  ap:function(){P.sk.meleeEl='cold';}},
+ {n:'Venomed Points',t:'Your arrows, darts and thrown things do +2 poison (and 1 more for every four floors down), and poison a third of what they hit.',el:2,
+  ap:function(){P.sk.shotEl='poison';}},
+ {n:'Barbed Points',t:'Your arrows, darts and thrown things do +2 bleeding damage (and 1 more for every four floors down), and open a wound on a third of what they hit.',el:2,
+  ap:function(){P.sk.shotEl='bleed';}},
+ {n:'Deep Element',t:'Whatever harm you have learned to put into your blows does 3 more.',el:3,
+  ap:function(){P.sk.elemMore=(P.sk.elemMore||0)+3;}}
 ];
 
 /* ═══════════════ reasons ═══════════════ */
@@ -3043,7 +3178,7 @@ var ROOM_USE={
  crypt:{odds:54,keeps:1,cold:'Every slab in here is open and every one of them is empty.',n:'a slab sealed with fresh mortar',
   tell:'One slab here has been sealed, and the mortar is new. Search (x) to break it open.',
   go:function(){
-    if(chance(56)){roomGive({t:'relic',i:rnd(OFFERINGS.length)},'It was sealed over something worth sealing over.');}
+    if(chance(30)){roomGive({t:'relic',i:rnd(OFFERINGS.length)},'It was sealed over something worth sealing over.');}
     else{
       var q=freeNear(P.x,P.y);
       if(q){var m=makeMon(monPick(depth),q.x,q.y,depth);m.awake=1;mons.push(m);
@@ -3246,7 +3381,7 @@ var ROOM_USE={
  ossuary:{odds:54,cold:'Everything in here faces the same way.',n:'a skull set apart',
   tell:'One skull here has been set apart from the rest, and faced the other way. Search (x) to take it up.',
   go:function(){
-    if(chance(58)){roomGive({t:'relic',i:rnd(OFFERINGS.length)},'There is something in the jaw.');}
+    if(chance(30)){roomGive({t:'relic',i:rnd(OFFERINGS.length)},'There is something in the jaw.');}
     else{afflict('curse',44);say('It was faced that way for a reason and you have just '+
       'turned it back round.','hit');}}},
 
@@ -3392,10 +3527,45 @@ function readRiddleHint(r){
     btn:'Keep it in mind',go:function(){closeUI();paint();}});
   $('veilFlavor').style.whiteSpace='pre-line';
 }
-function riddleMark(r,opt){
-  return (P.knowR&&P.knowR[r]&&opt===RIDDLES[r].a)?'\u2713 you read about this one':'';
+/* v0.29: every riddle's answer is somewhere in the codex. Read the leaf and the
+   gate or the lid will find you knowing it. RIDDLE_LEAF is worked out once:
+   for each riddle, the leaves (its own book's first) that speak of its answer. */
+var RIDDLE_LEAF=null;
+function riddleLeaves(r){
+  if(!RIDDLE_LEAF){RIDDLE_LEAF=[];
+    RIDDLES.forEach(function(R,i){
+      var w=R.a.replace(/^(a|an|the|it) /i,'').toLowerCase(),re=new RegExp('\\b'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'s?\\b','i');
+      var own=[],other=[];
+      LORE.forEach(function(L,j){var mine=L.ra===R.a;if(mine||re.test(L.x)){(mine||L.b===R.b?own:other).push(j);}});
+      own.sort(function(x,y){return (LORE[y].ra===R.a)-(LORE[x].ra===R.a);});
+      RIDDLE_LEAF[i]=own.concat(other).slice(0,4);
+    });}
+  return RIDDLE_LEAF[r]||[];
 }
-function riddleKnownLine(r){return (P.knowR&&P.knowR[r])?'\n\nYou have read about this one.':'';}
+function riddleLeafRead(r){var L=riddleLeaves(r);for(var i=0;i<L.length;i++)if(CODEX.indexOf(L[i])>=0)return L[i];return -1;}
+function leafRiddles(idx){var out=[];for(var i=0;i<RIDDLES.length;i++)if(riddleLeaves(i).indexOf(idx)>=0)out.push(i);return out;}
+function riddleMark(r,opt){
+  if(opt!==RIDDLES[r].a)return '';
+  if(P.knowR&&P.knowR[r])return '\u2713 you read about this one';
+  if(riddleLeafRead(r)>=0)return '\u2713 the codex speaks of this';
+  return '';
+}
+function riddleKnownLine(r){
+  if(P.knowR&&P.knowR[r])return '\n\nYou have read about this one.';
+  var li=riddleLeafRead(r);
+  if(li>=0){var L=LORE[li],a=RIDDLES[r].a.replace(/^(a|an|the) /i,''),x=L.x,k=x.toLowerCase().indexOf(a.toLowerCase());
+    var bit=k>=0?x.slice(Math.max(0,k-60),Math.min(x.length,k+a.length+50)):x.slice(0,110);
+    return '\n\nSomething you read comes back to you \u2014 the codex, \u201c'+L.t+'\u201d: \u2026'+bit+'\u2026';}
+  if(riddleLeaves(r).length)return '\n\nSomewhere in the codex there is a leaf about this. You have not read it.';
+  return '';
+}
+/* when a riddle is set on a floor, a leaf that answers it is put near the top
+   of what you will find next, if you have not read one already */
+function riddleSeed(r){
+  if(r===undefined||riddleLeafRead(r)>=0||!loreDeck)return;
+  var L=riddleLeaves(r);
+  for(var i=0;i<L.length;i++){var at=loreDeck.indexOf(L[i]);if(at>=0){loreDeck.splice(at,1);loreDeck.push(L[i]);return;}}
+}
 /* after a floor is laid out: for most of its riddles, a note somewhere on it */
 function placeRiddleHints(d){
   var rs=[];
@@ -3407,7 +3577,8 @@ function placeRiddleHints(d){
     loot.push({t:'page',i:-1,rh:r,x:q.x,y:q.y});
   });
 }
-function riddleFor(d){
+function riddleFor(d){var rr=riddleFor0(d);try{riddleSeed(rr);}catch(e){}return rr;}
+function riddleFor0(d){
   if(!riddleDeck||!riddleDeck.length)
     riddleDeck=shuffle(RIDDLES.map(function(_,i){return i;}));
   var b=bookIdx(d),i;
@@ -3498,7 +3669,7 @@ function wepBonus(){
    the weapon, it wastes you. All the strength in your shoulder goes nowhere
    if what you are swinging is a bowstave, and a bare fist is worse than
    either. So the fit multiplies your own attack as well as the weapon's. */
-var MELEE_FIT={blade:1,heavy:1,reach:0.95,staff:0.70,bow:0.30,wand:0.30};
+var MELEE_FIT={blade:1,knife:0.9,heavy:1,axe:1,reach:0.95,staff:0.70,bow:0.30,wand:0.30};
 var BARE_FIT=0.30;                       /* nothing in your hands at all */
 function meleeFit(k){
   if(!k)return BARE_FIT;
@@ -3563,7 +3734,7 @@ function wedgeCount(rec){
 }
 function defOf(){
   /* a gapped coat is a coat with a hole in it, and the hole is in the number */
-  return P.def+(arm()?arm().df:0)+(P.braced||0)+(P.curse>0?-5:0)+
+  return P.def+(arm()?arm().df:0)+(P.braced||0)+(P.stanceT>0?6:0)+(P.curse>0?-5:0)+
     ((P.sk&&P.sk.longGuard&&(wkind()==='reach'||wkind()==='staff'))?3:0)-
     (typeof curseStat==='function'?curseStat('soft'):0);
 }
@@ -3632,7 +3803,7 @@ function resolveItem(rec){
   var base=rec.t==='weapon'?WEAPONS[rec.i]:ARMORS[rec.i];
   var R=RARITY[rec.r||0];
   var tp=rec.tp||0;
-  return {n:qualify(base.n,(up?'reforged ':'')+bpre+pre+stuffOf(rec))+(tp?' +'+tp:''),
+  return {n:qualify(base.n,(up?'reforged ':'')+bpre+pre+stuffOf(rec))+(rec.el&&ELEMS[rec.el.k]?ELEMS[rec.el.k].of:'')+(tp?' +'+tp:''),
     at:Math.max(0,Math.round((base.at||0)*R.mult)-pen+(base.at?bl*2+up+tp:0)),
     df:Math.max(0,Math.round((base.df||0)*R.mult)-pen+(base.df?bl+up+tp:0)),
     /* the flags a weapon carries about itself travel with it: how badly it
@@ -3702,6 +3873,7 @@ function packName(rec){
   if(rec.t==='potion'&&!known['p'+rec.i])return pLook[rec.i]+' colour';
   if(rec.t==='ring'&&!known['r'+rec.i])return rLook[rec.i];
   if(rec.t==='wand'&&!known['n'+rec.i])return wLook[rec.i];
+  if(rec.t==='book'&&SPELLS[rec.i]&&SPELLS[rec.i].martial)return 'manual \u2014 '+SPELLS[rec.i].n;
   if(rec.t==='book'&&!known['s'+rec.i])return (bLook[rec.i]||'a working')
     .replace(/^an? /,'')+', unread';
   n=n.replace(/^(a|an|the) /i,'');
@@ -3758,7 +3930,8 @@ function itemName(rec){
     case 'ammo':return rec.amt+' arrows';
     case 'bag':return BAGS[rec.i].n;
     /* once you know what is in it, the cover stops being the name of it */
-    case 'book':return known['s'+rec.i]
+    case 'book':if(SPELLS[rec.i]&&SPELLS[rec.i].martial)return 'a fighting manual \u2014 '+SPELLS[rec.i].n;
+      return known['s'+rec.i]
       ?'a book of '+SPELLS[rec.i].n
       :(bLook[rec.i]||'a working')+' book, unread';
     case 'relic':return OFFERINGS[rec.i].n;
@@ -3797,7 +3970,16 @@ function itemColor(rec){
   var K=kindOf(rec);
   return K?K.c:'#EDE6DA';
 }
-function itemGlyph(rec){var K=kindOf(rec);return K?K.g:'*';}
+/* v0.29: every kind of weapon has its own mark, so a floor full of iron can be read at a glance */
+/* what each kind is called where people read it */
+var WK_NAME={blade:'swords',knife:'knives',heavy:'clubs and hammers',axe:'axes',reach:'spears',staff:'staves',bow:'bows',dart:'darts'};
+var WK_ONE={blade:'sword',knife:'knife',heavy:'club or hammer',axe:'axe',reach:'spear',staff:'staff',bow:'bow',dart:'dart'};
+function wkList(a){return (a||[]).map(function(k){return WK_NAME[k]||k;}).join(', ');}
+var WEP_GLYPH={blade:')',knife:'†',heavy:'Ŧ',axe:'¬',reach:'¦',staff:'ſ',bow:'}'};
+function itemGlyph(rec){
+  if(rec&&rec.t==='weapon'&&WEAPONS[rec.i]&&WEP_GLYPH[WEAPONS[rec.i].k])return WEP_GLYPH[WEAPONS[rec.i].k];
+  if(rec&&rec.t==='supply'&&SUPPLY[rec.i]&&SUPPLY[rec.i].dart)return '›';
+  var K=kindOf(rec);return K?K.g:'*';}
 
 /* ═══════════════ rarity rolls ═══════════════ */
 
@@ -3826,7 +4008,7 @@ function rollRarity(d){
 /* v0.27: the Village Idiot's dumb luck — one find in twenty comes out a step
    rarer than it had any right to */
 function dumbLuck(i){
-  if(P&&P.cl&&P.cl.luck&&i<RARITY.length-1&&Math.random()<P.cl.luck)return i+1;
+  if(P&&P.cl&&P.cl.luck&&i<RARITY.length-1&&Math.random()<P.cl.luck*(P.sk&&P.sk.luck2?2:1))return i+1;
   return i;
 }
 /* the bigger bags are deeper finds */
@@ -3835,7 +4017,7 @@ function bookSpell(d){
   var pool=[];
   SPELLS.forEach(function(sp,i){
     var cost=sp.fp||0;
-    if(!cost)return;                 /* a free spell in a book would never run out */
+    if(!cost||sp.martial)return;     /* a free spell in a book would never run out */
     if(cost<=3||d>=cost*2)pool.push(i);
   });
   if(!pool.length)pool=[SPELLS.map(function(x){return x.id;}).indexOf('ember')];
@@ -3872,8 +4054,55 @@ function temperFor(rec,d){
 }
 function temper(rec,d){
   if(rec&&(rec.t==='weapon'||rec.t==='armor'||rec.t==='unique')&&rec.tp===undefined)rec.tp=temperFor(rec,d);
+  if(rec&&rec.t==='weapon'&&rec.el===undefined)rec.el=rollElem(rec,d)||0;
   return rec;
 }
+/* v0.29: some weapons carry a kind of harm besides the edge — fire, cold,
+   poison, a bleeding cut, a spark. The better the make and the deeper it was
+   found, the likelier, and the more it does. */
+var ELEMS={
+ fire:  {n:'fire',  of:' of embers',c:'#E0622E'},
+ cold:  {n:'cold',  of:' of rime',  c:'#9AD0F0'},
+ poison:{n:'poison',of:' of venom', c:'#86C04E'},
+ bleed: {n:'bleeding',of:' of thorns',c:'#C0504A'},
+ shock: {n:'shock', of:' of sparks',c:'#E8D67A'}
+};
+var ELEM_IDS=['fire','cold','poison','bleed','shock'];
+function rollElem(rec,d){
+  d=Math.max(1,d|0);var r=rec.r||0;
+  var odds=[2,6,14,26,40,55][Math.min(5,r)]+d*0.5;
+  if(!chance(odds))return null;
+  return {k:ELEM_IDS[rnd(ELEM_IDS.length)],n:1+Math.floor(d/3)+r};
+}
+/* what the harm does when it lands. The edge already landed; this is the rest. */
+function elemHit(m,el,quiet){
+  if(!m||!el||!el.k||m.hp<=0||mons.indexOf(m)<0)return 0;
+  var K=monKind(m),E=ELEMS[el.k];if(!E)return 0;
+  var n=Math.max(1,Math.round(el.n||1));
+  if(el.k==='fire'&&monImmune(m,'burn')){if(!quiet)say(cap(K.n)+' does not burn.','dim');return 0;}
+  if(el.k==='poison'&&monImmune(m,'poison')){if(!quiet)say(cap(K.n)+' shrugs off the venom.','dim');return 0;}
+  m.hp-=n;m.bled=1;
+  var extra='';
+  if(el.k==='fire'&&chance(30)&&monBurn(m,4,1))extra=' It catches.';
+  if(el.k==='cold'&&chance(30)){monSlow(m,3);extra=' It slows.';}
+  if(el.k==='poison'&&chance(35)&&monPoison(m,4,1))extra=' It is poisoned.';
+  if(el.k==='bleed'&&chance(30)&&monBleed(m,4,1))extra=' It is bleeding.';
+  if(el.k==='shock'&&chance(15)){m.held=Math.max(m.held||0,1);extra=' It locks up.';}
+  if(!quiet)say('+'+n+' '+E.n+'.'+extra,'good');
+  return n;
+}
+/* every source of extra harm on a blow of this sort: the weapon, and what you have learned */
+function meleeElems(){
+  var out=[];if(P.wep&&P.wep.el)out.push(P.wep.el);
+  if(P.sk&&P.sk.meleeEl)out.push({k:P.sk.meleeEl,n:2+Math.floor((depth||1)/4)+(P.sk.elemMore||0)});
+  return out;
+}
+function shotElems(){
+  var out=[];if(FLY_EL)out.push(FLY_EL);
+  if((FLY_KIND==='arrow'||FLY_KIND==='throw')&&P.sk&&P.sk.shotEl)out.push({k:P.sk.shotEl,n:2+Math.floor((depth||1)/4)+(P.sk.elemMore||0)});
+  return out;
+}
+var FLY_EL=null;
 /* the uniques found lying about; the trophies only ever come off their owners */
 function randUnique(){var pool=[];UNIQUES.forEach(function(u,i){if(!u.trophy)pool.push(i);});return pool[rnd(pool.length)];}
 function makeItem(d){return temper(makeItem0(d),d);}
@@ -3885,7 +4114,7 @@ function makeItem0(d){
   var r=Math.random();
   if(r<0.012&&d>=7)return maybeCurse({t:'unique',i:randUnique()},d);
   if(r<0.16)return {t:'potion',i:potionFor(d)};
-  if(r<0.24)return {t:'scroll',i:rnd(SPELLS.length)};
+  if(r<0.24)return {t:'scroll',i:scrollIdx()};
   /* Something to eat or drink, and one as often as the other — a floor that
      hands you twelve parcels and no water is a floor that kills you by
      arithmetic rather than by anything in it. */
@@ -3896,10 +4125,10 @@ function makeItem0(d){
   if(r<0.615){var wi=wandFor(d);
     return {t:'wand',i:wi,ch:WANDS[wi].lo+rnd(WANDS[wi].hi-WANDS[wi].lo+1)};}
   if(r<0.63&&d>=5)return {t:'boon',i:rnd(UPGRADES.length)};
-  if(r<0.655)return chartFor(d);
+  if(r<0.665)return chartFor(d);
   if(r<0.675)return {t:'relic',i:rnd(OFFERINGS.length)};
   if(r<0.70)return {t:'bag',i:bagFor(d)};
-  if(r<0.85)return maybeCurse({t:'weapon',i:rnd(WEAPONS.length),r:rollRarity(d)},d);
+  if(r<0.85)return maybeCurse({t:'weapon',i:pickWeapon(d),r:rollRarity(d)},d);
   if(r<0.94)return maybeCurse({t:'armor',i:rnd(ARMORS.length),r:rollRarity(d)},d);
   return maybeCurse({t:'ring',i:rnd(RINGS.length)},d);
 }
@@ -4693,7 +4922,7 @@ function genLevel(d){
     if(f==='drink'&&chance(76))put(function(){
       var pool=SUPPLY.filter(function(S){return S.drink;});
       return {t:'supply',i:SUPPLY.indexOf(pool[rnd(pool.length)])};});
-    if(f==='shrine'&&chance(62))put(function(){return {t:'relic',i:rnd(OFFERINGS.length)};});
+    if(f==='shrine'&&chance(30))put(function(){return {t:'relic',i:rnd(OFFERINGS.length)};});
     if(f==='gold'&&chance(70))put(function(){return {t:'gold',amt:coin(14+rnd(18+d*3))};});
     if(f==='chest'&&chance(55)){
       var q=inRoom(r);
@@ -5947,6 +6176,9 @@ function supplyOf(test,d){
   SUPPLY.forEach(function(S,i){
     if(S.skey||S.errand||S.vkey||!test(S))return;
     var w=(S.b===undefined)?2:(S.b===bd?6:1);
+    /* v0.29: darts are what you throw before you have a bow — common on the
+       first five floors, and not found at all below them */
+    if(S.dart)w=((d===undefined?depth:d)||1)<=5?5:0;
     /* the ones that leave something in you for good are the rare finds */
     if(S.rare)w=(S.b===undefined)?1:(S.b===bd?2:0);
     for(var k=0;k<w;k++)pool.push(i);
@@ -5961,14 +6193,14 @@ function stockItem(kind,d){
                         : supplyOf(function(S){return S.cure;},d);
     case 'paper':{
       if(chance(12))return {t:'book',i:bookSpell(d)};
-      if(chance(58))return {t:'scroll',i:rnd(SPELLS.length)};
+      if(chance(58))return {t:'scroll',i:scrollIdx()};
       if(chance(50))return {t:'scroll',i:SPELLS.map(function(x){return x.id;}).indexOf('name')};
       return {t:'potion',i:rnd(POTIONS.length)};
     }
     case 'iron':{
       /* the ironmonger usually has a pick, for the walls that sound hollow */
       if(chance(14))return temper({t:'weapon',i:WEAPONS.map(function(W){return W.digs?1:0;}).indexOf(1),r:rollRarity(d)},d);
-      if(chance(42))return temper({t:'weapon',i:rnd(WEAPONS.length),r:rollRarity(d)},d+1);
+      if(chance(42))return temper({t:'weapon',i:pickWeapon(d),r:rollRarity(d)},d+1);
       if(chance(60))return temper({t:'armor',i:rnd(ARMORS.length),r:rollRarity(d)},d+1);
       return {t:'ammo',amt:8+rnd(12)};
     }
@@ -5982,7 +6214,7 @@ function stockItem(kind,d){
       if(chance(40))return maybeCurse({t:'ring',i:rnd(RINGS.length)},d+10);
       if(chance(45))return {t:'potion',i:rnd(POTIONS.length)};
       if(chance(30)&&d>=9)return maybeCurse({t:'unique',i:randUnique()},d+10);
-      return {t:'scroll',i:rnd(SPELLS.length)};
+      return {t:'scroll',i:scrollIdx()};
     }
     case 'paper':case 'keys':case 'food':break;
   }
@@ -6005,7 +6237,7 @@ function deepestFloor(){
 function premiumItem(d){
   var r=rnd(100);
   if(r<34){var rar=Math.min(RARITY.length-1,3+(d>=18?1:0)+(chance(22)?1:0));
-    return temper(chance(62)?{t:'weapon',i:rnd(WEAPONS.length),r:rar}:{t:'armor',i:2+rnd(ARMORS.length-2),r:rar},d);}
+    return temper(chance(62)?{t:'weapon',i:pickWeapon(d),r:rar}:{t:'armor',i:2+rnd(ARMORS.length-2),r:rar},d);}
   if(r<58)return {t:'potion',i:lookOfPotion(['giant','wellspring','fleet','proof','ichor','still'][rnd(d>=14?4:6)])};
   if(r<72)return {t:'boon',i:rnd(UPGRADES.length)};
   if(r<84&&d>=10)return temper(maybeCurse({t:'unique',i:randUnique()},0),d);
@@ -6121,6 +6353,7 @@ function worthValue(it){
       v=Math.round(v*(1+(it.r||0)*0.30));
       if(it.bless)v=Math.round(v*1.25);
       if(it.forged)v=Math.round(v*1.1);
+      if(it.el&&it.el.n)v+=60+it.el.n*45;
       v=Math.round(v*(1-Math.min(0.55,condPenalty(it)*0.12)));
       /* a cursed thing is worth less to anyone who knows, and they do */
       if(it.cursed&&it.cx)v=Math.round(v*0.45);
@@ -6318,6 +6551,7 @@ var SCORE_PARTS=[
  {k:'jobs',   n:'Promises kept',            per:150, why:'errands run and people brought back'},
  {k:'vaults', n:'Vaults opened',            per:100},
  {k:'quick',  n:'Floors left in good time', per:60},
+ {k:'talks',  n:'Things learned from people',per:25, why:'every new thing somebody tells you or does for you'},
  {k:'turns',  n:'Turns taken',              per:-0.05,why:'fewer is better',show:'\u22121 per 20 turns'},
  {k:'dmg',    n:'Damage taken',             per:-0.3, why:'less is better',show:'\u22123 per 10 damage'}
 ];
@@ -6382,14 +6616,14 @@ function runRecord(how,won){
      you reached, what you were, what you were carrying and what it all came
      to. The only thing anybody has to type is who they are. */
   var r={who:(P.who||whoAmI()),player:(P.player||playerName()),
-    cls:P.cl.n,clsId:P.cls,quest:P.qd.n,questId:P.quest,
+    cls:clsLabel(),clsId:clsIdOf(),quest:P.qd.n,questId:P.quest,
     floor:depth,lvl:P.lvl,turns:turns,kills:kills,gold:P.gold,
     leaves:CODEX.length,rituals:Object.keys(P.rituals||{}).length,
     tales:Object.keys(P.tales||{}).length,
     how:how,won:won?1:0,when:Date.now()};
   var S=runStats();
   S.fl[depth]=1;
-  r.fls=Object.keys(S.fl).length;r.ex=S.ex||0;r.dmg=Math.round(S.dmg||0);r.dis=S.dis||0;r.jobs=S.jobs||0;r.vaults=S.vaults||0;r.quick=S.quick||0;
+  r.fls=Object.keys(S.fl).length;r.ex=S.ex||0;r.dmg=Math.round(S.dmg||0);r.dis=S.dis||0;r.jobs=S.jobs||0;r.vaults=S.vaults||0;r.quick=S.quick||0;r.talks=S.talks||0;
   r.looted=S.loot||0;r.used=S.used||0;r.sold=S.sold||0;
   r.items=P.carry.length+[P.wep,P.off,P.arm,P.ring,P.bag].filter(function(x){return x;}).length;
   r.sv=2;
@@ -6434,7 +6668,23 @@ function postScore(r){
    character can find it. Stored outside the run, so it survives permadeath. */
 
 function loadBones(){return load('delve.bones',[]);}
+/* v0.29: remains are shared too. When anybody dies, a little of what they
+   carried is left on that floor for the next player who reaches it. BONEF is
+   which floors have remains waiting, fetched with the strongboxes. */
+var BONEF=null;
+function refreshBones(){
+  if(!boxShared())return;
+  boxCall('boneFloors',[],function(r){if(r&&typeof r==='object'&&!Array.isArray(r)&&r.ok!==false){BONEF={};Object.keys(r).forEach(function(k){BONEF[+k]=+r[k]||0;});}});
+}
 function placeBones(d){
+  /* someone else's, from the shared remains: what they were is fetched when you bend down */
+  if(BONEF&&BONEF[d]>0&&boxShared()&&chance(80)){
+    var q0=spot(1);
+    if(q0){loot.push({t:'bones',x:q0.x,y:q0.y,who:'somebody',how:'',floor:d,kit:[],gold:0,shared:1});BONEF[d]--;return;}
+  }
+  placeBones0(d);
+}
+function placeBones0(d){
   var all=loadBones();
   var mine=[];
   for(var i=0;i<all.length;i++)if(all[i].d===d)mine.push(all[i]);
@@ -6459,10 +6709,16 @@ function leaveBones(how){
      took some, the floor ruined the rest. One or two things are still good. */
   kit=shuffle(kit).slice(0,1+rnd(2));
   var all=loadBones();
-  all.push({runId:P.runId,d:depth,who:P.cl.n,how:how,kit:kit,
+  all.push({runId:P.runId,d:depth,who:clsLabel(),how:how,kit:kit,
     gold:Math.floor(P.gold*0.25),when:Date.now()});
   while(all.length>12)all.shift();       // keep the store small
   store('delve.bones',all);
+  /* and up to the shared remains, for whoever comes next */
+  if(boxShared()){
+    var rec={who:clsLabel(),player:(P.player||playerName()),how:how,kit:kit,gold:Math.floor(P.gold*0.25)};
+    boxCall('bonePut',[depth,JSON.stringify(rec),(P.player||playerName())],function(){});
+  }
+  say('Some of what you carried stays where you fell, on floor '+depth+', for whoever comes down next.','lore');
 }
 
 
@@ -6480,10 +6736,49 @@ function setCache(d,items){
   if(items&&items.length)all[d]=items; else delete all[d];
   store('delve.caches',all);
 }
+/* v0.29: the strongboxes are SHARED. What anybody leaves in the box on floor 6
+   is there for whoever next reaches floor 6, on any device, in any version —
+   it lives in the Boxes tab of the sheet. Opened from a file (no back end),
+   the old per-browser boxes are used instead. BOXF is which floors hold
+   anything, fetched when a run starts; null until it comes back. */
+var BOXF=null,BOX_BUSY=0,BOX_SEEN=0;
+function boxShared(){return typeof window.DELVE_ACC==='function';}
+function boxCall(m,args,cb){
+  if(!boxShared())return cb({ok:false,error:'no back end'});
+  try{window.DELVE_ACC(m,args,function(r){cb(r);});}catch(e){cb({ok:false,error:String(e)});}
+}
+function boxCount(d){
+  if(BOXF&&boxShared())return (BOXF[d]||0)+cacheFor(d).length;
+  return cacheFor(d).length;
+}
+function refreshBoxes(cb){
+  if(!boxShared()){if(cb)cb();return;}
+  try{refreshBones();}catch(e){}
+  boxCall('boxFloors',[],function(r){
+    if(r&&typeof r==='object'&&r.ok!==false&&!Array.isArray(r)){BOXF={};Object.keys(r).forEach(function(k){BOXF[+k]=+r[k]||0;});boxMigrate();}
+    if(cb)cb();
+  });
+}
+/* what this browser kept in its own boxes before they were shared goes up,
+   once, a thing at a time; anything that will not go stays here */
+function boxMigrate(){
+  var all=allCaches(),fl=Object.keys(all);
+  if(!fl.length)return;
+  fl.forEach(function(f){
+    (all[f]||[]).slice().forEach(function(it){
+      boxCall('boxPut',[+f,JSON.stringify(it),(typeof playerName==='function'?playerName():'')],function(r){
+        if(!r||!r.ok)return;
+        var now=cacheFor(+f).filter(function(z){return JSON.stringify(z)!==JSON.stringify(it);});
+        setCache(+f,now);
+        if(BOXF)BOXF[+f]=(BOXF[+f]||0)+1;
+      });
+    });
+  });
+}
 function placeCache(d){
-  /* Not every floor has one. Every fifth does, and so does any floor where you
-     already left something — you can always get back to your own stores. */
-  var stocked=cacheFor(d).length>0;
+  /* Not every floor has one. Every fifth does, and so does any floor where
+     anybody left something — the stores are always there to be found. */
+  var stocked=boxCount(d)>0;
   if(!stocked&&d%5!==0&&!chance(10))return;
   /* bolted down beside a stairwell, so it is never a hunt to find your own
      stores: a few paces from the way up, or the way down */
@@ -6735,6 +7030,11 @@ function landingAt(list,idx){
   return list[Math.min(idx,list.length-1)];
 }
 function enterLevel(d,how,idx){
+  var fromD=depth,r=enterLevel0(d,how,idx);
+  try{if(P&&P.chaos&&fromD&&d>fromD&&!over)chaosArrive();}catch(e){}
+  return r;
+}
+function enterLevel0(d,how,idx){
   /* v0.27.1: whoever is following close behind takes the stair with you */
   var from=depth,fol=[];
   if(how!=='fall'&&depth&&npcs&&P)fol=npcs.filter(function(n){return n.follow&&Math.max(Math.abs(n.x-P.x),Math.abs(n.y-P.y))<=2;});
@@ -6959,7 +7259,7 @@ function isMetal(rec){
   if(!rec)return false;
   if(rec.t==='armor')return ARMORS[rec.i].n!=='cloth wrap';
   var k=(rec.t==='weapon')?WEAPONS[rec.i].k:(rec.t==='unique'?UNIQUES[rec.i].k:null);
-  return k==='blade'||k==='heavy'||k==='reach';
+  return k==='blade'||k==='knife'||k==='axe'||k==='heavy'||k==='reach';
 }
 function isWood(rec){
   if(!rec)return false;
@@ -7274,7 +7574,7 @@ function strike(m,mult){
   m.hp-=d;m.awake=1;m.bled=1;      /* now you can see how much is left in it */
   say('You hit '+K.n+' for '+d+'.','hit');
   if(P.venom>0&&chance(60)){if(monPoison(m,8))say('The coating takes.','good');}
-  if(m.hp>0&&((P.sk.knifeBleed&&chance(P.sk.knifeBleed*100))||(P.sk.deepCuts&&wk==='blade'&&chance(25)))){
+  if(m.hp>0&&((P.sk.knifeBleed&&chance(P.sk.knifeBleed*100))||(P.sk.deepCuts&&(wk==='blade'||wk==='knife')&&chance(25))||(wk==='axe'&&chance(14)))){
     if(monBleed(m,6))say(cap(K.n)+' is bleeding.','good');}
   /* what a trophy does besides its numbers */
   if(w&&w.uniq&&m.hp>0){
@@ -7283,6 +7583,7 @@ function strike(m,mult){
     if(w.stun&&chance(22)){m.held=Math.max(m.held||0,1);say(cap(K.n)+' is knocked off its feet.','good');}
     if(w.leech){var lh=Math.min(P.maxHp-P.hp,2+Math.floor(depth/6));if(lh>0)P.hp+=lh;}
   }
+  if(m.hp>0)meleeElems().forEach(function(el){elemHit(m,el);});
   if(P.sk.burnMark&&m.hp<=0){}
   if(P.burnArm>0&&monImmune(m,'burn')){if(chance(30))say(cap(K.n)+' does not burn.','dim');}
   else if(P.burnArm>0){var bd=4+Math.floor(depth/2);m.hp-=bd;m.bled=1;
@@ -7439,6 +7740,8 @@ function monAttack(m){
   }
   /* some of what is swung at you finds nothing there */
   if(P.sk.dodge&&chance(P.sk.dodge*100)){say(cap(K.n)+' swings at where you were.','good');return;}
+  /* v0.29: a riposte turns the first blow and answers it */
+  if(P.riposte>0){P.riposte=0;say('You turn '+K.n+'\u2019s blow aside \u2014 and answer it.','good');strike(m,1.2);return;}
   var d=blunt(Math.round(m.atk*rallyBonus(m)*(m.weakT>0?0.65:1))+roll(4));
   if(P.sk.reflect&&P.braced){var rf=P.sk.reflect+Math.floor(depth/3);m.hp-=rf;m.bled=1;say('It breaks itself on your guard for '+rf+'.','good');
     if(m.hp<=0){slay(m);return;}}
@@ -7667,6 +7970,7 @@ function flyTo0(tx,ty,dmg,verb,hold,pierce,rider){
       if(FLY_KIND==='arrow')useCount('bow',1);
       if(hold){m.held=hold;say(cap(monKind(m).n)+' stops moving.','good');}
       else if(FLY_KIND==='arrow'&&P.sk.pin&&m.hp>0&&chance(P.sk.pin*100)){m.held=Math.max(m.held||0,1);say(cap(monKind(m).n)+' is pinned.','good');}
+      if(m.hp>0)shotElems().forEach(function(el){elemHit(m,el);});
       if(rider==='bleed'&&m.hp>0){monBleed(m,6);}
       if(FLY_KIND==='arrow'&&P.sk.broadhead&&m.hp>0&&chance(33)){monBleed(m,6);}
       if(rider==='burn'&&m.hp>0){monBurn(m,6);}
@@ -7769,7 +8073,8 @@ function throwWorth(c){
     var S=SUPPLY[c.i];
     if(S.trip)return {n:itemName(c),d:0,trip:1};
     /* a dart is thrown like a shaft with no bow behind it: the arm is the bow */
-    if(S.dart)return {n:itemName(c),d:S.throwDmg+Math.round(atkOf()*0.45)+(P.shotBonus||0)};
+    if(S.dart){var da=affinity('dart'),dd=S.throwDmg+Math.round(atkOf()*0.45)+(P.shotBonus||0);
+      dd=Math.round(dd*(da>0?1.15:(da<0?0.6:1)));return {n:itemName(c),d:Math.max(1,dd)};}
     if(S.throwDmg)return {n:itemName(c),d:S.throwDmg+Math.round(P.atk*0.35)};
     return null;
   }
@@ -7779,7 +8084,9 @@ function throwWorth(c){
     if(r.k==='bow'||(c.t==='unique'&&UNIQUES[c.i].armor))return null;
     /* A weapon thrown with everything behind it hits far harder than an arrow
        \u2014 and then it is lying on the floor across the room, not in your hand. */
-    return {n:itemName(c),d:Math.max(1,Math.round((P.atk+r.at*(r.thr?1.3:1.1))*1.9)),lost:!r.thr};
+    var ta=affinity(r.k),td=Math.max(1,Math.round((P.atk+r.at*(r.thr?1.3:1.1))*1.9));
+    td=Math.round(td*(ta>0?1.15:(ta<0?0.6:1)));
+    return {n:itemName(c),d:Math.max(1,td),lost:!r.thr,el:c.el||null};
   }
   return null;
 }
@@ -7855,11 +8162,14 @@ function doThrow(at,tx,ty){
       cap(E.n)+', wasted.','warn');
   }else{
     FLY_KIND='throw';
-    var landed;try{landed=flyTo(tx,ty,Math.round(w.d*fightMul()*(1+(P.sk.throwMul||0))),'It takes');}finally{FLY_KIND='';}
+    FLY_EL=w.el||null;
+    var landed;try{landed=flyTo(tx,ty,Math.round(w.d*fightMul()*(1+(P.sk.throwMul||0))),'It takes');}finally{FLY_KIND='';FLY_EL=null;}
     if(landed)useCount('throw',1);
     if(!landed)say(cap(itemName(rec))+' goes past and lands.','warn');
-    /* whatever was thrown is on the floor now, wherever it stopped */
-    var q=lineEnd(tx,ty);
+    /* whatever was thrown is on the floor now, wherever it stopped — and if
+       it hit something, it stopped there, whether or not that thing is still standing */
+    var hitAt=(landed&&FLY_TRACE&&FLY_TRACE.hits&&FLY_TRACE.hits.length)?FLY_TRACE.hits[0]:null;
+    var q=hitAt?{x:hitAt.x,y:hitAt.y}:lineEnd(tx,ty);
     rec.x=q.x;rec.y=q.y;loot.push(rec);
   }
   if(at===-1)say('You throw the thing you were holding. Bare hands.','warn');
@@ -7905,6 +8215,8 @@ function settleStone(){
   if(gone)say('The stone you raised settles back into the floor.','dim');
 }
 function castSpell(id,dx,dy){
+  /* a fighting technique is not a working: no words, and no god hears it as one */
+  for(var mi=0;mi<SPELLS.length;mi++)if(SPELLS[mi].id===id&&SPELLS[mi].martial){useCount('kill',0);martialCast(id,dx,dy);return;}
   FLY_KIND='spell';useCount('work',1);CUR_SPELL=id;
   godDeed('working',1);
   try{if(castNew(id,dx,dy))return;return castSpell0(id,dx,dy);}finally{FLY_KIND='';CUR_SPELL='';}
@@ -7946,6 +8258,7 @@ function castSpell0(id,dx,dy){
       map[dr[1]][dr[0]]=T_OPEN;say('The lock gives up.','good');break;}
     case 'name':return nameOne();
     case 'reading':return nameAll();
+    case 'appraise':return appraiseAll();
     case 'shatter':{
       var n2=0,hard2=0,sx=P.x,sy=P.y;
       if(aimPoint){var ap=aimAt(aimPoint.x,aimPoint.y);dx=ap[0];dy=ap[1];}
@@ -8041,6 +8354,7 @@ function worthOf(rec,isArm){
   }
   var crit=a<0?0:((R.crit||0)+(P.sk.crit||0));
   v*=1+crit*0.7;
+  if(rec.el&&rec.el.n)v+=rec.el.n*1.2;
   return Math.max(0,Math.round(v));
 }
 
@@ -8051,6 +8365,11 @@ function worthOf(rec,isArm){
    is the thing a class is or is not taught to do. Reading a scroll aloud once
    is much easier — the page does most of the work, which is what a page is
    for — but a bad reader can still stumble and burn it for nothing. */
+/* a fighting manual is learned by the body: Fighting for the blows, Toughness for the footwork */
+function martialOdds(sp){
+  var st=statLvl(sp.st||'arms');
+  return clamp(Math.round(22+st*9+(P.lvl-1)*2-(sp.fp||0)*2),12,95);
+}
 function readOdds(sp){
   var base=litOf();
   base-=(sp.fp||0)*4;
@@ -8157,6 +8476,13 @@ function spellMenu(){
       'Scrolls are read from the pack by their number and are used up.',cards:cards});
 }
 function workSpell(sp,i){
+  if(sp.martial){
+    var mc=sp.fp||0;
+    if(P.foc<mc){say('Not enough FP for '+sp.n+'. It wants '+mc+', you have '+P.foc+'.','warn');return paint();}
+    if(sp.aim){aiming={k:'scroll',id:sp.id,fp:mc};say(sp.n+' \u2014 which way? ('+mc+' FP)','warn');paint();return;}
+    P.foc-=mc;say(cap(sp.n)+'. \u2212'+mc+' FP.','deep');
+    castSpell(sp.id);return endTurn();
+  }
   if(P.silenced>0){say('The words will not come. Something has taken them for now.','warn');return paint();}
   if(inDeep()&&sp.aim){say('Not from in the water.','warn');return paint();}
   var cost=Math.max(0,(sp.fp||0)-(P.sk.cheapSpell||0)-(wkind()==='staff'?1:0));
@@ -8264,6 +8590,19 @@ function nameOne(){
   modal({title:'The true name',flavor:'Read it over one thing and the thing gives its name up.',
     cards:cards,narrow:1});
 }
+/* v0.29: the other half of naming — the plain things a working does not bite on */
+function appraiseAll(){
+  var got=[];
+  [P.wep,P.off,P.arm].concat(P.carry).forEach(function(r){
+    if(!r)return;
+    if(r.t==='supply'){var S=SUPPLY[r.i];if(S&&!S.plain&&!known['f'+r.i])got.push(learnItem(r));return;}
+    if((r.t==='weapon'||r.t==='armor')&&!magical(r)&&!r.named){r.named=1;learnGear(r);
+      var R=resolveItem(r);got.push(cap(itemName(r))+' \u2014 '+(r.t==='armor'?'defence '+R.df:'attack '+R.at+' \u00b7 '+R.k)+(r.el&&ELEMS[r.el.k]?' \u00b7 +'+r.el.n+' '+ELEMS[r.el.k].n:'')+'.');}
+  });
+  if(!got.length){say('Everything plain you carry, you already know.','warn');return;}
+  say('You turn each thing over and know it for what it is.','deep');
+  got.forEach(function(t){say(t,'find');});
+}
 function nameAll(){
   var got=[];
   [P.wep,P.off,P.arm,P.ring].forEach(function(r){if(identifiable(r))got.push(learnItem(r));});
@@ -8293,6 +8632,7 @@ function ability(slot){
   if(inDeep()&&(P.cls==='lamplighter'||(P.cls==='hunter'&&slot===2))){say('Not from in the water.','warn');return false;}
   if(P.silenced>0){say('The words will not come. Something has taken them for now.','warn');return false;}
   var cost=a.c-((slot===1&&P.sk.cheapCleave)?1:0)-((slot===1&&P.cls==='vigil'&&P.sk.farWatch)?1:0);
+  if(P.cls==='idiot'&&P.sk.freeIdiot)cost=0;
   if(P.foc<cost){say('Not enough focus.','warn');return false;}
   var id=P.cls+slot;
   switch(id){
@@ -9848,7 +10188,19 @@ function act(dx,dy){
 }
 function reachy(){return wkind()==='reach'||P.sk.reach;}
 
+/* v0.29: gold on one square is one pile, however many times it was dropped there */
+function mergeGold(){
+  if(!loot||loot.length<2)return;
+  var at={},out=[];
+  for(var i=0;i<loot.length;i++){var l=loot[i];
+    if(l&&l.t==='gold'&&l.x!==undefined){var k=l.x+','+l.y;
+      if(at[k]){at[k].amt=(at[k].amt||0)+(l.amt||0);continue;}at[k]=l;}
+    out.push(l);}
+  if(out.length!==loot.length)loot=out;
+}
 function endTurn(){
+  try{mergeGold();}catch(e){}
+  if(P){if(P.stanceT>0)P.stanceT--;if(P.riposte>0)P.riposte--;}
   if(ui||over)return paint();
   if(P.sk.wardMind&&P.ward>0){P.held=0;P.muddle=0;P.blind=0;}
   seeInvisTurn();
@@ -9993,7 +10345,7 @@ function arrive(){
      floor down here is not worth the weight and some of it is a mimic. */
   var here=lootHere();
   if(here.length){
-    if(here.length===1)say(cap(itemName(here[0]))+' at your feet. g to take it.','find');
+    if(here.length===1)say(cap(itemName(here[0]))+' at your feet'+feetCmp(here[0])+'. g to take it.','find');
     else say(here.length+' things at your feet. g to go through them.','find');
   }
 
@@ -10567,6 +10919,17 @@ function step(m,dx,dy,K){
   if(x===P.x&&y===P.y)return false;
   if(mons.some(function(e){return e!==m&&e.x===x&&e.y===y;}))return false;
   if(npcs.some(function(n){return n.x===x&&n.y===y;}))return false;
+  /* v0.29: below the sixth floor, anything with hands and wits sees a trap you
+     set and goes round it — more often the deeper it is. Beasts never do.
+     Hemmed in (four tries in a row), it steps over it anyway, carefully or not. */
+  if(trapWise(m,K)&&traps.some(function(q){return q.x===x&&q.y===y&&q.mine&&!q.spent;})){
+    if((m.trapDodge||0)<4&&chance(Math.min(75,(depth-5)*8))){
+      m.trapDodge=(m.trapDodge||0)+1;
+      if(!m.sawTrap&&inSight(m.x,m.y)){m.sawTrap=1;say(cap(monKind(m).n)+' sees your trap and will not step on it.','warn');}
+      return false;
+    }
+  }
+  m.trapDodge=0;
   m.x=x;m.y=y;
   /* What is already in these floors was laid for people, and the things down
      here have lived alongside it long enough to step over it without looking.
@@ -10577,6 +10940,11 @@ function step(m,dx,dy,K){
 }
 /* v0.27.1: every trap you set on one square goes at once, and every one of
    them is spent — even when the first was already more than enough */
+function trapWise(m,K){
+  K=K||monKind(m);
+  if(!m||depth<6||!K||K.nohands||K.mindless||m.lurk)return false;
+  return !!(m.smart||m.boss||m.mini||(depth>=6&&((m.mi||0)+depth)%3!==0));
+}
 function monTraps(m,x,y,K){
   var list=traps.filter(function(q){return q.x===x&&q.y===y&&!q.spent&&q.mine;});
   if(!list.length)return;
@@ -10796,7 +11164,7 @@ function announce(fresh,how){
     if(downs.length>1)say('This floor goes down in '+(downs.length===2?'two':'three')+' places.','deep');
   }
   if(fresh){
-    var held=cacheFor(depth).length;
+    var held=boxCount(depth);
     if(held)say('There is a strongbox on this floor, and there is something in it.','good');
   }
   if(depth%5===0)say('The mark is burned into the floor here.','deep');
@@ -10885,6 +11253,106 @@ function packMax(){
    of the run, and across your death. The next one down finds it as you left it. */
 
 function openCache(c){
+  /* no answer from the shared boxes (an older back end, or no connection yet): this browser's own box */
+  if(!boxShared()||BOXF===null)return openCacheLocal(c);
+  if(BOX_BUSY)return;
+  var tok=++BOX_SEEN;
+  modal({title:'A strongbox, bolted down',flavor:'You work the lid up\u2026',cards:[{t:'Leave it.',s:'',go:function(){BOX_SEEN++;closeUI();paint();}}],narrow:1});
+  boxCall('boxList',[c.d],function(list){
+    if(tok!==BOX_SEEN)return;
+    if(!Array.isArray(list)){
+      closeUI();
+      say('The lid will not come up just now (the box could not be reached). Try again in a moment.','warn');
+      if(cacheFor(c.d).length)openCacheLocal(c);else paint();
+      return;
+    }
+    if(BOXF)BOXF[c.d]=list.length;
+    sharedBox(c,list);
+  });
+}
+/* stow one thing: it leaves you first; if the box will not take it, it comes back */
+function boxStow(c,it,undo){
+  BOX_BUSY=1;
+  var copy=JSON.parse(JSON.stringify(it));delete copy.x;delete copy.y;
+  boxCall('boxPut',[c.d,JSON.stringify(copy),(typeof playerName==='function'?playerName():'')],function(r){
+    BOX_BUSY=0;
+    if(r&&r.ok){say('You put '+(it.t==='gold'?it.amt+' gold':itemName(it))+' in the strongbox. Anyone who comes this way can take it.','good');
+      if(BOXF)BOXF[c.d]=(BOXF[c.d]||0)+1;}
+    else{undo();say(r&&r.full?'The box is full to the lid. Take something out first.':'The box would not take it just now. You still have it.','warn');}
+    paint();openCache(c);
+  });
+}
+function sharedBox(c,list){
+  var cards=[];
+  /* anything still in this browser's own box from before comes out the same way */
+  cacheFor(c.d).forEach(function(it){
+    cards.push({t:'take \u00b7 '+(it.t==='gold'?it.amt+' gold':itemName(it)),s:'yours, from before the boxes were shared',it:it,go:function(){
+      if(it.t!=='gold'&&P.carry.length>=packMax()){say('No room in your pack for that.','warn');return;}
+      setCache(c.d,cacheFor(c.d).filter(function(z){return z!==it;}));
+      if(it.t==='gold')P.gold+=it.amt;else{delete it.x;delete it.y;P.carry.push(it);}
+      say('You take '+(it.t==='gold'?it.amt+' gold':itemName(it))+' out of the strongbox.','find');paint();openCache(c);}});
+  });
+  list.forEach(function(row){
+    var it=row.it;if(!it)return;
+    var nm=it.t==='gold'?(it.amt+' gold'):itemName(it);
+    cards.push({t:'take \u00b7 '+nm,s:(it.t==='gold'?'':(describeItem(it)||''))+(row.who?(it.t==='gold'?'':' \u00b7 ')+'left by '+row.who:''),it:it,go:function(){
+      if(BOX_BUSY)return;
+      if(it.t!=='gold'&&P.carry.length>=packMax()){say('No room in your pack for that.','warn');return;}
+      BOX_BUSY=1;
+      boxCall('boxTake',[c.d,row.id],function(r){
+        BOX_BUSY=0;
+        if(r&&r.ok&&r.it){
+          var got=r.it;delete got.x;delete got.y;
+          if(got.t==='gold')P.gold+=got.amt||0;else P.carry.push(got);
+          if(BOXF)BOXF[c.d]=Math.max(0,(BOXF[c.d]||1)-1);
+          say('You take '+(got.t==='gold'?got.amt+' gold':itemName(got))+' out of the strongbox.','find');
+        } else say('It is not there any more \u2014 somebody else got to it first.','warn');
+        paint();openCache(c);
+      });
+    }});
+  });
+  [['wep','wielding'],['off','at hand'],['arm','wearing'],['ring','on your hand'],['bag','over your shoulder']]
+    .forEach(function(sl){
+      var it=P[sl[0]];
+      if(!it)return;
+      if(it.cursed&&!curseMet(it))return;
+      cards.push({t:'stow \u00b7 '+itemName(it),s:sl[1],it:it,go:function(){
+        if(BOX_BUSY||P[sl[0]]!==it)return;
+        if(sl[0]==='ring'){var offC=ringEffect(it.i);if(offC.un)offC.un();}
+        P[sl[0]]=null;
+        var spilled=[];
+        if(sl[0]==='bag'){
+          while(P.carry.length>packMax()){var sp2=P.carry.pop();sp2.x=P.x;sp2.y=P.y;loot.push(sp2);spilled.push(sp2);
+            say(cap(itemName(sp2))+' will not fit without the bag. It is at your feet.','warn');}
+        }
+        boxStow(c,it,function(){P[sl[0]]=it;if(sl[0]==='ring'){var on=ringEffect(it.i);if(on.ap)on.ap();}
+          spilled.forEach(function(z){loot=loot.filter(function(q){return q!==z;});delete z.x;delete z.y;P.carry.push(z);});});
+      }});
+    });
+  P.carry.forEach(function(it){
+    if(it.t==='bones'||it.t==='cache')return;
+    cards.push({t:'stow \u00b7 '+itemName(it),s:describeItem(it)||'',it:it,go:function(){
+      if(BOX_BUSY)return;
+      var at=P.carry.indexOf(it);if(at<0)return;
+      P.carry.splice(at,1);
+      boxStow(c,it,function(){P.carry.splice(Math.min(at,P.carry.length),0,it);});
+    }});
+  });
+  if(P.gold>0)cards.push({t:'stow \u00b7 all your gold',s:P.gold+' gold',it:{t:'gold'},go:function(){
+    if(BOX_BUSY)return;
+    var g=P.gold;P.gold=0;
+    boxStow(c,{t:'gold',amt:g},function(){P.gold+=g;});
+  }});
+  cards.push({t:'Close the lid.',s:'',go:function(){BOX_SEEN++;closeUI();paint();}});
+  var n=list.length+cacheFor(c.d).length;
+  modal({title:'A strongbox, bolted down',
+    flavor:'Floor '+c.d+'. It holds '+(n?n+' thing'+(n===1?'':'s'):'nothing')+
+      '. This box is shared: whatever anybody leaves in it is here for the next one down the stair \u2014 you, another of your delvers, or someone else entirely.'+
+      '\n\nYour pack: '+P.carry.length+' of '+packMax()+'.',
+    cards:cards,narrow:1});
+  $('veilFlavor').style.whiteSpace='pre-line';
+}
+function openCacheLocal(c){
   var held=cacheFor(c.d);
   var cards=[];
 
@@ -10962,6 +11430,17 @@ function openCache(c){
 }
 
 function takeBones(l){
+  if(l.shared&&!l.fetched){
+    if(l.busy)return;l.busy=1;
+    say('You turn over what is left of them\u2026','dim');
+    boxCall('boneTake',[l.floor||depth],function(r){
+      l.busy=0;
+      if(r&&r.ok&&r.rec){var R=r.rec;l.fetched=1;l.who=(R.who||'somebody')+(R.player?' ('+R.player+')':'');l.how=R.how||'nobody knows how';l.kit=R.kit||[];l.gold=R.gold||0;
+        takeBones(l);paint();}
+      else{loot=loot.filter(function(x){return x!==l;});say('Somebody has been through these already. There is nothing left on them.','warn');paint();}
+    });
+    return;
+  }
   loot=loot.filter(function(x){return x!==l;});
   say('Somebody got this far and no further. It was '+l.who+', and '+l.how+'.','lore');
   var here=0,spoiled=0;
@@ -11276,6 +11755,15 @@ function useCarry0(i){
       if(P.learned&&P.learned['s'+c.i]){
         say('You already have '+bsp.n+'. Working it costs you focus, not paper.','dim');
         return workSpell(bsp,i);
+      }
+      if(bsp.martial){
+        P.carry.splice(i,1);known['s'+c.i]=1;
+        var mo=martialOdds(bsp);
+        say('You go through the manual \u2014 '+bsp.n+': '+bsp.t+'. You work through the figures, slowly, with your own arms and feet.','find');
+        if(chance(mo)){P.learned=P.learned||{};P.learned['s'+c.i]=1;
+          say('Your body has it now. '+cap(bsp.n)+' is yours \u2014 '+bsp.fp+' FP each time.','good');}
+        else say('You cannot make your body do what the figures do. The manual falls apart in your hands. (It was '+mo+'%, on your '+(bsp.st==='body'?'Toughness':'Fighting')+'.)','hit');
+        break;
       }
       P.carry.splice(i,1);
       known['s'+c.i]=1;
@@ -11768,7 +12256,7 @@ function spillChest(c){
       if(chance(40))drop({t:'gold',amt:coin(90+rnd(120+d*12))});
       break;
     case 'papers':
-      for(i=0;i<2+rnd(2);i++)drop({t:'scroll',i:rnd(SPELLS.length)});
+      for(i=0;i<2+rnd(2);i++)drop({t:'scroll',i:scrollIdx()});
       if(chance(45))drop({t:'book',i:bookSpell(d)});
       if(loreDeck.length)drop({t:'page',i:loreDeck.pop()});
       break;
@@ -11779,7 +12267,7 @@ function spillChest(c){
       break;
     case 'reliquary':
       drop({t:'relic',i:rnd(OFFERINGS.length)});
-      if(chance(55))drop({t:'relic',i:rnd(OFFERINGS.length)});
+      if(chance(20))drop({t:'relic',i:rnd(OFFERINGS.length)});
       drop({t:'gold',amt:coin(60+rnd(90+d*6))});
       break;
     case 'spoiled':
@@ -11791,7 +12279,7 @@ function spillChest(c){
         .filter(function(j){return j>=0;})[0]});
       break;
     case 'armoury':
-      drop(maybeCurse({t:'weapon',i:rnd(WEAPONS.length),r:Math.max(1,rollRarity(d+4))},d));
+      drop(maybeCurse({t:'weapon',i:pickWeapon(d),r:Math.max(1,rollRarity(d+4))},d));
       drop(maybeCurse({t:'armor',i:rnd(ARMORS.length),r:Math.max(1,rollRarity(d+4))},d));
       drop({t:'ammo',amt:arrowsN(12+rnd(18))});
       break;
@@ -11823,6 +12311,118 @@ function spillChest(c){
 /* A conversation is a finite thing. Every topic is used once, every gift is given
    once, and when there is nothing left they say the same line for the rest of the run. */
 function npcDef(n){return NPCS.filter(function(x){return x.role===n.role;})[0];}
+/* ═══════════════ v0.29 — what people can do for you ═══════════════
+   Some know things, some sell things, some fix things, some want things, and
+   some have work for you (the errands, from v0.27.1). Each "know" and each
+   "want" is good once per person; mending is paid for, every time. Every new
+   thing you get out of somebody counts toward the score. */
+var SERVICES={
+ trader:     {know:'stairs'},
+ victualler: {know:'water',want:'gold'},
+ scrivener:  {know:'name'},
+ armourer:   {know:'iron',fix:1},
+ relicmonger:{know:'altar'},
+ scholar:    {know:'name',want:'paper'},
+ survivor:   {know:'traps',want:'drink'},
+ captive:    {know:'below',want:'key'},
+ wounded:    {know:'monsters',want:'bandage'},
+ lamp:       {know:'light',want:'food'},
+ digger:     {know:'seams',fix:1},
+ pilgrim:    {know:'god',want:'relic'},
+ deserter:   {know:'monsters',fix:1,want:'gold'},
+ gaoler:     {know:'stairs'},
+ chronicler: {know:'riddle',want:'page'},
+ child:      {know:'stairs',want:'food'},
+ waykeeper:  {know:'below'}
+};
+var KNOW_ASK={stairs:'Which way is down?',water:'Where is there water on this floor?',name:'Can you tell me what this is?',
+ iron:'What is this worth, really?',altar:'Is there an altar on this floor?',traps:'Where are the traps?',below:'What is on the next floor?',
+ monsters:'What is down here with us?',light:'Can you light the way?',seams:'Are there hidden ways on this floor?',
+ god:'What does my god want?',riddle:'Do you know the answer to the riddle here?'};
+var WANT_SAY={drink:['"Water. Anything to drink. I would give you something for it."',function(c){return c.t==='supply'&&SUPPLY[c.i]&&SUPPLY[c.i].drink;}],
+ food:['"I have not eaten in a long while. Anything will do."',function(c){return c.t==='supply'&&SUPPLY[c.i]&&SUPPLY[c.i].food;}],
+ bandage:['"Something to bind this with. Please."',function(c){return c.t==='supply'&&SUPPLY[c.i]&&SUPPLY[c.i].cure==='bleed';}],
+ relic:['"If you have anything holy, an altar is owed it, and I am on my way to one."',function(c){return c.t==='relic';}],
+ paper:['"A scroll, a page, a book \u2014 anything written down. I will trade."',function(c){return c.t==='scroll'||c.t==='page'||c.t==='book';}],
+ page:['"Pages. Anything with writing on it. I collect what people leave."',function(c){return c.t==='page'||c.t==='scroll';}],
+ key:['"A key. Any key. I will make it worth your while."',function(c){return c.t==='supply'&&SUPPLY[c.i]&&SUPPLY[c.i].key;}],
+ gold:['"Coin. Twenty would do. I can give you something better than coin for it."',function(){return P.gold>=20;}]};
+function talkCount(){var S=runStats();S.talks=(S.talks||0)+1;}
+function fixList(){return [P.wep,P.off,P.arm].concat(P.carry).filter(function(r){return r&&(r.t==='weapon'||r.t==='armor'||r.t==='unique')&&condPenalty(r)>0;});}
+function fixPrice(){return 12+(depth||1)*3;}
+function svcCards(n,def){
+  var Sv=SERVICES[n.role];if(!Sv||n.hostile)return [];
+  n.svc=n.svc||{};var cards=[];
+  if(Sv.know&&!n.svc.know)cards.push({t:KNOW_ASK[Sv.know]||'What do you know?',s:'they know something',go:function(){
+    n.svc.know=1;talkCount();closeUI();svcKnow(n,Sv.know);paint();}});
+  var W=Sv.want&&WANT_SAY[Sv.want];
+  if(W&&!n.svc.want){
+    var have=Sv.want==='gold'?(P.gold>=20?{t:'gold'}:null):P.carry.filter(W[1])[0];
+    cards.push({t:have?(Sv.want==='gold'?'Give them 20 gold.':'Give them '+itemName(have)+'.'):'What do you need?',
+      s:have?'they want it, and will make it worth your while':'they want something',go:function(){
+      if(!have){closeUI();say(W[0],'voice');paint();return;}
+      n.svc.want=1;talkCount();
+      if(Sv.want==='gold')P.gold-=20;else{var ix=P.carry.indexOf(have);if(ix>=0)P.carry.splice(ix,1);}
+      closeUI();svcReward(n);paint();}});
+  }
+  if(Sv.fix){var bad=fixList();
+    if(bad.length)cards.push({t:'Can you mend my gear?',s:bad.length+' thing'+(bad.length===1?'':'s')+' worn \u00b7 '+fixPrice()+' gold each',go:function(){
+      var pr=fixPrice(),done=0;
+      bad.forEach(function(r){if(P.gold<pr)return;P.gold-=pr;var dp=(r.cond&&r.cond.deep)||0;r.cond={};if(dp)r.cond.deep=dp;done++;});
+      if(!n.svc.fixed){n.svc.fixed=1;talkCount();}
+      closeUI();
+      say(done?'They work at '+done+' thing'+(done===1?'':'s')+' while you wait. \u2212'+(done*pr)+' gold.'+(bad.some(function(r){return r.cond&&r.cond.deep;})?' The deep rust they cannot touch.':''):'"Come back when you can pay for it."',done?'good':'warn');
+      paint();}});
+  }
+  return cards;
+}
+function svcReward(n){
+  var roll=rnd(3);
+  if(roll===0){var g=coin(30+rnd(40)+depth*4);P.gold+=g;say('"Thank you." They press '+g+' gold on you.','good');}
+  else if(roll===1){var it=makeItem(depth+3);it.x=P.x;it.y=P.y;loot.push(it);say('"Thank you. Take this \u2014 I cannot carry it where I am going." It is at your feet.','good');}
+  else{var x=12+depth*5;gainXp(x);say('"Thank you." They tell you a thing or two worth knowing about the stair. +'+x+' experience.','good');}
+  if(chance(50))standingAdd(3);
+}
+function svcKnow(n,k){
+  var who=cap(npcName(n));
+  switch(k){
+    case 'stairs':case 'water':{
+      var list=k==='water'?[]:downs.slice();
+      if(k==='water'){for(var y=0;y<MAP_H;y++)for(var x=0;x<MAP_W;x++)if(map[y][x]===T_WATER||map[y][x]===T_TROUGH)list.push({x:x,y:y});
+        list=list.slice(0,30);}
+      if(!list.length){say(who+' shrugs. "Nothing like that on this floor that I know of."','voice');return;}
+      list.forEach(function(q){for(var yy=q.y-1;yy<=q.y+1;yy++)for(var xx=q.x-1;xx<=q.x+1;xx++)if(seen[yy]&&seen[yy][xx]!==undefined)seen[yy][xx]=true;});
+      say(who+' tells you where '+(k==='water'?'the water is':'the way down is')+'. It is on your map now.','good');return;}
+    case 'name':{var un=[P.wep,P.off,P.arm,P.ring].concat(P.carry).filter(function(r){return r&&(identifiable2(r));});
+      if(!un.length){say(who+' looks over your things. "You know all of this already."','voice');return;}
+      var t=un[0];say(who+' takes '+itemName(t)+' and turns it over.','voice');say(learnItem(t),'find');return;}
+    case 'iron':{var g=[P.wep,P.off,P.arm].concat(P.carry).filter(function(r){return r&&(r.t==='weapon'||r.t==='armor')&&!r.named;});
+      g.forEach(function(r){r.named=1;learnGear(r);});
+      say(g.length?who+' runs an eye over your iron and tells you plainly what each piece is.':'"You know your own iron. Good."','voice');return;}
+    case 'altar':{var al=[];for(var y2=0;y2<MAP_H;y2++)for(var x2=0;x2<MAP_W;x2++)if(map[y2][x2]===T_ALTAR)al.push({x:x2,y:y2});
+      al.forEach(function(q){seen[q.y][q.x]=true;});
+      say(al.length?who+' tells you where the altar is. It is on your map.':who+' says there is no altar on this floor.','voice');return;}
+    case 'traps':{var nT=0;traps.forEach(function(t){if(!t.spent&&!t.found&&Math.abs(t.x-n.x)+Math.abs(t.y-n.y)<=20){t.found=1;t.known=1;nT++;}});
+      say(nT?who+' walks you through where not to put your feet. '+nT+' trap'+(nT===1?'':'s')+' marked.':'"I have not seen any. Do not take my word for it."','voice');return;}
+    case 'monsters':{var c=0,big=null;mons.forEach(function(m){if(m.watcher)return;m.shown=Math.max(m.shown||0,25);c++;if(m.mini||m.boss)big=m;});
+      say(who+' tells you what is on this floor: '+(c?c+' of them'+(big?', and '+monKind(big).n+' among them':'')+'. You will see where for a while.':'nothing they know of.'),'voice');return;}
+    case 'light':{var r=12,lit=0;for(var y3=Math.max(0,P.y-r);y3<Math.min(MAP_H,P.y+r);y3++)for(var x3=Math.max(0,P.x-r);x3<Math.min(MAP_W,P.x+r);x3++)if(!seen[y3][x3]){seen[y3][x3]=true;lit++;}
+      say(who+' holds up the lamp a while and you see the shape of things around you.','good');return;}
+    case 'seams':{var sm=0;for(var y4=0;y4<MAP_H;y4++)for(var x4=0;x4<MAP_W;x4++)if(map[y4][x4]===T_HIDDEN&&Math.abs(x4-n.x)+Math.abs(y4-n.y)<=24){openSeam(x4,y4);sm++;}
+      say(sm?who+' knocks on the right bits of wall. '+sm+' hidden way'+(sm===1?'':'s')+' open.':'"Nothing hidden near here. I would know."','voice');return;}
+    case 'god':readGodClue('scrap');return;
+    case 'riddle':{var rr=null;(gates||[]).forEach(function(g){if(g.r!==undefined&&!(P.knowR&&P.knowR[g.r]))rr=g.r;});
+      if(rr===null)loot.forEach(function(l){if(l.t==='chest'&&l.r!==undefined&&!(P.knowR&&P.knowR[l.r]))rr=l.r;});
+      if(rr!==null){readRiddleHint(rr);return;}
+      if(loreDeck.length){readLore(loreDeck.pop());return;}
+      say('"There is nothing on this floor that asks questions. Count yourself lucky."','voice');return;}
+    case 'below':{var nd=depth+1;if(nd>LAST){say('"There is no below. This is it."','voice');return;}
+      var bk=BOOKS[bookIdx(nd)];
+      say(who+' tells you about the next floor down: '+(bk?bk.n:'more of the same')+(nd%5===0?', and the mark is burned into the floor there':'')+'. '+(boxCount(nd)?'There is a strongbox there with something in it.':'')+'','voice');return;}
+  }
+}
+function topicsLeftSvc(n){var Sv=SERVICES[n.role];if(!Sv)return false;n.svc=n.svc||{};
+  return !!((Sv.know&&!n.svc.know)||(Sv.want&&!n.svc.want));}
 
 function topicsLeft(n,def){
   var left=0;
@@ -11886,6 +12486,7 @@ function exhausted(n,def){
      somebody who has already told you everything */
   cards.push({t:'Step past them.',s:'Swap places and carry on',
     go:function(){closeUI();stepPast(n);}});
+  svcCards(n,def).forEach(function(c){cards.push(c);});
   if(def.tree.shop){
     var stocked=n.stock&&n.stock.length;
     cards.push({t:stocked?'Show me the stock.':'Anything to sell them.',
@@ -11915,6 +12516,7 @@ function node(n,def,id){
   var nd=def.tree[id];
   if(!nd)return closeUI(),paint();
   if(nd.shop)return openShop(n,def);
+  if(!n.seen[id])talkCount();
   n.seen[id]=1;
   /* what they actually said, kept, so it can be asked for again later */
   if(nd.say){n.heard=n.heard||[];if(n.heard.indexOf(nd.say)<0)n.heard.push(nd.say);}
@@ -11980,6 +12582,7 @@ function node(n,def,id){
      is anything there you have not asked */
   if(id!=='start'&&def.tree.start&&unheardPast(def,'start',n,{}))
     cards.unshift({t:'Ask about something else.',s:'',go:function(){node(n,def,'start');}});
+  if(id==='start'){var svc=svcCards(n,def);if(svc.length)cards=svc.concat(cards);}
   /* Nobody down here is a wall. Whatever is left to say, there is always a way
      round them and a way out of the conversation. */
   cards.push({t:'Step past them.',s:'Swap places and carry on',
@@ -12219,8 +12822,9 @@ function identKey(rec){
   return null;
 }
 function namePrice(rec,mul){
-  var p=rec.t==='supply'?Math.max(12+(depth||1),Math.round(worthValue(rec)*0.6))
-    :Math.max(30,Math.round(worthValue(rec)*0.30));
+  /* v0.29: about a third of what it used to be — a name is a service, not a sale */
+  var p=rec.t==='supply'?Math.max(4+Math.floor((depth||1)/2),Math.round(worthValue(rec)*0.18))
+    :Math.max(10,Math.round(worthValue(rec)*0.10));
   return Math.round(p*(mul||1));
 }
 function nameMenu(n){
@@ -12341,6 +12945,19 @@ function uniqueFx(u){
 }
 /* how a piece of gear you are looking at stacks up against what is in the
    same slot now \u2014 so you can tell before you pick it up */
+/* the short form, for walking over something: better or worse than what you have, for you */
+function feetCmp(it){
+  if(!P||!it)return '';
+  var isArm=it.t==='armor'||(it.t==='unique'&&UNIQUES[it.i]&&UNIQUES[it.i].armor);
+  if(!isArm&&it.t!=='weapon'&&it.t!=='unique')return '';
+  var slot=isArm?P.arm:(isRanged(it)?P.off:P.wep);
+  if(!slot)return ' \u2014 better than nothing in that hand';
+  var dlt=worthOf(it,isArm)-worthOf(slot,isArm);
+  var R=resolveItem(it),af=(!isArm&&R&&R.k)?affinity(R.k):0;
+  var why=af<0?', and clumsy in your hands':(af>0?', and what you were taught':'');
+  if(!dlt)return ' \u2014 about the same as yours'+why;
+  return ' \u2014 '+(dlt>0?'better':'worse')+' than yours ('+(dlt>0?'+':'\u2212')+Math.abs(dlt)+(isArm?' defence':'')+')'+why;
+}
 function gearCmp(it){
   if(!P||it===P.wep||it===P.off||it===P.arm)return '';
   var isArm=it.t==='armor'||(it.t==='unique'&&UNIQUES[it.i]&&UNIQUES[it.i].armor);
@@ -12362,7 +12979,7 @@ function describeItem(it,full){
     /* what your hands tell you about the shape of a thing, always */
     var hand=(aff2<0?'not what a '+P.cl.n.toLowerCase()+' was taught'
       :(aff2>0?'what a '+P.cl.n.toLowerCase()+' was taught':''));
-    return 'attack '+r.at+(r.k?' · '+r.k:'')+
+    return 'attack '+r.at+(r.k?' · '+(WK_ONE[r.k]||r.k):'')+(it.el&&ELEMS[it.el.k]?' · +'+it.el.n+' '+ELEMS[it.el.k].n+' on every hit':'')+
       (r.crit?' · '+Math.round(r.crit*100)+'% chance of a critical hit (\u00d71.7 damage)':'')+
       (it.t==='unique'?uniqueFx(UNIQUES[it.i]):'')+(hand?' · '+hand:'')+gearCmp(it);
   }
@@ -12399,6 +13016,9 @@ function describeItem(it,full){
     return (it.from===it.to?'floor '+it.from:'floors '+it.from+' to '+it.to)+
       ' \u2014 '+(C?C.n:'walked');
   }
+  if(it.t==='book'&&SPELLS[it.i]&&SPELLS[it.i].martial){var MS=SPELLS[it.i];
+    return MS.t+' \u00b7 '+MS.fp+' FP a time \u00b7 '+(P&&P.learned&&P.learned['s'+it.i]?'you already know it':
+      'your '+(MS.st==='body'?'Toughness':'Fighting')+' gives you '+martialOdds(MS)+'% to learn it');}
   if(it.t==='book')return known['s'+it.i]
     ?withPlain(SPELLS[it.i].t,'spell',SPELLS[it.i].id)+' \u00b7 '+(SPELLS[it.i].fp||0)+' FP a time, and it keeps'
     :'a working you have not read \u00b7 it keeps, once you have';
@@ -13243,8 +13863,8 @@ function gearInfo(slot,where){
   }
   if((slot==='wep'||slot==='off')&&rec.t!=='wand'){
     var r=resolveItem(rec),aff=affinity(r.k);
-    lines.push(aff>0?'A '+r.k+' is what a '+P.cl.n.toLowerCase()+' was taught — you get a little more out of it.'
-      :(aff<0?'A '+r.k+' is not what a '+P.cl.n.toLowerCase()+' was taught — it is clumsy in your hands.'
+    lines.push(aff>0?'A '+(WK_ONE[r.k]||r.k)+' is what a '+P.cl.n.toLowerCase()+' was taught — you get a little more out of it.'
+      :(aff<0?'A '+(WK_ONE[r.k]||r.k)+' is not what a '+P.cl.n.toLowerCase()+' was taught — it is clumsy in your hands.'
              :'A '+r.k+'. Neither taught nor strange to you.'));
     lines.push('With it, your attack is '+atkOf()+'. Bare-handed it would be '+
       Math.max(1,P.atk+(P.poison>0?-2:0)+(P.muddle>0?-3:0)+bodyPenalty())+'.');
@@ -14314,11 +14934,14 @@ function draw(){
   });
   ctx.font='600 '+(TILE-5)+'px "IBM Plex Mono", monospace';
 
-  npcs.forEach(function(n){if(vis[n.y][n.x]){
+  /* v0.29: somebody you have found stays on the map where you last saw them,
+     dimmed, whenever that ground is ground you have seen */
+  npcs.forEach(function(n){var inV=vis[n.y][n.x];if(inV||(n.found&&seen[n.y]&&seen[n.y][n.x])){
     /* tellers are not in the ordinary roster, so look them up there too */
     var d=(n.teller&&TELLERS.filter(function(x){return x.id===n.teller;})[0])||
           NPCS.filter(function(x){return x.role===n.role;})[0];
     if(!d)return;
+    if(!inV){ctx.save();ctx.globalAlpha=0.55;put(d.g,vivid(d.c),n.x-camX,n.y-camY);ctx.restore();return;}
     put(d.g,vivid(d.c),n.x-camX,n.y-camY);
     if(n.maxHp&&n.hp<n.maxHp){
       var w=TILE-6;
@@ -14681,7 +15304,8 @@ function showCodex(tab){
           kh.textContent=KINDNAME(lastKind);
           sec.appendChild(kh);
         }
-        sec.appendChild(entry(LORE[idx].t,LORE[idx].mark?'about the mark':'',LORE[idx].x));
+        var lr=leafRiddles(idx);
+        sec.appendChild(entry(LORE[idx].t,(LORE[idx].mark?'about the mark':'')+(lr.length?(LORE[idx].mark?' \u00b7 ':'')+'the answer to a riddle is in here':''),LORE[idx].x));
       });
       if(ritDone){
         var rp=document.createElement('p');rp.className='frag rit';
@@ -14794,7 +15418,7 @@ function doSave(i){
     pLook:pLook,rLook:rLook,bLook:bLook,sLook:sLook,fLook:fLook,wLook:wLook,known:known,codex:CODEX,done:DONE,told:TOLD,
     /* the run's own account of itself, trimmed to what is worth carrying */
     log:LOG.slice(-120),v:7};
-  var meta={runId:P.runId,who:charName(),player:(P.player||playerName()),cls:P.cl.n,quest:P.qd.n,floor:depth,book:book(depth).n,
+  var meta={runId:P.runId,who:charName(),player:(P.player||playerName()),cls:clsLabel(),quest:P.qd.n,floor:depth,book:book(depth).n,
     hp:Math.round(P.hp),maxHp:P.maxHp,foc:P.foc,focMax:P.focMax,
     atk:atkOf(),def:defOf(),lvl:P.lvl,gold:P.gold,
     when:new Date().toISOString(),thumb:thumb,ver:(P.ver||''),gv:GAME_VERSION};
@@ -14923,6 +15547,14 @@ function mendNumbers(){
 }
 function doLoadState(s){
   if(!s)return false;
+  /* a delver made on a newer version than this copy of the game: fetch the new
+     copy rather than load something this one cannot read */
+  if(s.P&&s.P.ver&&verCmp(s.P.ver,GAME_VERSION)>0){
+    modal({title:'This delver is newer than this copy of the game',
+      flavor:'They were made on v'+s.P.ver+'; this device is still running v'+GAME_VERSION+'. Fetch the new copy, then load them again.',
+      cards:[{t:'Update now.',s:'reloads the game',go:function(){updateNow();}},{t:'Not now.',s:'',go:function(){closeUI();titleScreen();}}],narrow:1});
+    return false;
+  }
   P=s.P;depth=s.depth;turns=s.turns;kills=s.kills;levels=s.levels;
   bookOrder=s.bookOrder;loreDeck=s.loreDeck;riddleDeck=s.riddleDeck;
   pLook=s.pLook;rLook=s.rLook;bLook=s.bLook||{};sLook=s.sLook||{};fLook=s.fLook||{};
@@ -14957,7 +15589,8 @@ function doLoadState(s){
     else P.carry.push(P.wand);
     P.wand=null;
   }
-  P.cl=CLASSES.filter(function(c){return c.id===P.cls;})[0];
+  P.cl=CLASSES.filter(function(c){return c.id===P.cls&&!c.chaos;})[0];
+  if(P.chaos)P.cl=chaosCl(P.cls);
   P.qd=QUESTS.filter(function(q){return q.id===P.quest;})[0];
   unpackLevel(levels[depth]);
   progressCompat();
@@ -14969,6 +15602,7 @@ function doLoadState(s){
   recReset();
   if(LOG.length)say('\u2014 you pick the thread back up \u2014','dim');
   say('You pick up where you left off, on floor '+depth+'.','deep');
+  try{refreshBoxes();}catch(e){}
   if(P.ver!==GAME_VERSION)
     say('This delver was made on '+(P.ver?'v'+P.ver:'an older version')+'; you are playing v'+GAME_VERSION+'. "What has changed" on the title screen says what is new.','dim');
   closeUI();announce();paint();
@@ -15498,9 +16132,9 @@ function resolveAimAt0(mode,tx,ty){
     if(P.ammo<=0){say(bowReady()?'Your quiver is empty.':'Nothing left to throw.','warn');return paint();}
     var bow=bowReady();
     P.ammo--;P.loosed=(P.loosed||0)+1;
-    FLY_KIND=bow?'arrow':'';
+    FLY_KIND=bow?'arrow':'';FLY_EL=(bow&&P.off&&P.off.el)?P.off.el:null;
     try{flyTo(far.x,far.y,bow?shotDamage():Math.floor(atkOf()*0.6)+P.shotBonus+roll(4),
-      bow?'The arrow takes':'It strikes');}finally{FLY_KIND='';}
+      bow?'The arrow takes':'It strikes');}finally{FLY_KIND='';FLY_EL=null;}
     return endTurn();
   }
   if(mode.k==='volley'){
@@ -15687,6 +16321,10 @@ function titleScreen(){
     go:function(){closeUI();helpScreen();}});
   cards.push({t:'What has changed.',s:'Version '+GAME_VERSION+' \u00b7 what each version added',
     go:function(){closeUI();versionsScreen();}});
+  if(!isStandalone())cards.push({t:isFull()?'Leave full screen.':'Full screen.',s:'hide the browser \u2014 or install the game as an app (Settings \u2192 Display)',
+    go:function(){toggleFull();setTimeout(function(){if(!P||over)titleScreen();},400);}});
+  if(UPDATE_TO)cards.unshift({t:'Update to version '+UPDATE_TO+'.',s:'this device is holding on to an older copy of the game \u2014 tap to fetch the new one',
+    go:function(){updateNow();}});
 
   var best=recs.length?recs[0]:null;
   modal({title:'Delve',mark:BOOKS[bookOrder?bookOrder[0]:0]?BOOKS[0].glow:'#C89A50',
@@ -15791,7 +16429,7 @@ function recBuild(how,won,rec,post){
   if(fr.length&&nNew>0){var L=fr[fr.length-1];L.lg=(L.lg||[]).concat(LOG.slice(LOG.length-nNew).map(function(e){return {t:e.t,c:e.c||'',a:e.a||''};}));REC.lastN=SAYN;}
   var pals={};fr.forEach(function(F){if(REC.pal[F.d])pals[F.d]=REC.pal[F.d];});
   return {v:1,gv:GAME_VERSION,runId:P.runId,who:charName()||P.who||'',player:P.player||playerName()||'',
-    cls:P.cl.n,quest:P.qd?P.qd.n:'',how:String(how||''),won:won?1:0,floor:depth,turns:turns,
+    cls:clsLabel(),quest:P.qd?P.qd.n:'',how:String(how||''),won:won?1:0,floor:depth,turns:turns,
     score:rec?rec.score:0,when:new Date().toISOString(),
     frames:fr,pal:pals,post:post||[],
     endLog:LOG.slice(-80).map(function(e){return {t:e.t,c:e.c||'',a:e.a||''};}),
@@ -16157,8 +16795,29 @@ function openSharedReplay(id){
 /* ═══════════════ versions ═══════════════
    What version this is, and what each one added. A delver remembers the
    version they were made on, so a run that started on an older build says so. */
-var GAME_VERSION='0.28.1';
+var GAME_VERSION='0.29';
 var VERSIONS=[
+ {v:'0.29',d:'11 Dec 2026',n:[
+  'Strongboxes are shared by everybody who plays: whatever anyone leaves in the box on a floor is there for the next player to reach that floor, on any device. Taking is first come, first served. (What was in this browser\u2019s own boxes goes up the first time the shared boxes answer.)',
+  'Remains are shared too: when anybody dies, a little of what they carried stays on that floor for whoever reaches it next \u2014 and the game tells you so when you die.',
+  'Every kind of weapon has its own mark: ) sword, \u2020 knife, \u0166 club or hammer, \u00ac axe, \u00a6 spear, \u017f staff, } bow, \u203a darts. Food is now \u2663, so it no longer looks like water; relics are \u2206.',
+  'New weapons \u2014 hatchet, bearded axe, great axe, stiletto, long knife, broadsword, war hammer, quarterstaff, longbow, glaive, javelin \u2014 and knives and axes are kinds of their own. Every class has been taught a different spread of them.',
+  'Darts turn up on the first five floors and not below; bows are scarce on floors 1\u20134 and common from the sixth. Darts have their own proficiency.',
+  'Weapons with a kind of harm in them: fire, cold, poison, bleeding or sparks, as \u201cof embers / of rime / of venom / of thorns / of sparks\u201d. Better makes and deeper floors carry them more often, and they do more. A bow puts its harm on its arrows.',
+  'Level-up picks for anyone: Fire in the Arm or Cold Iron (melee), Venomed Points or Barbed Points (arrows, darts, throws), then Deep Element.',
+  'A thrown weapon stops where it hits, even if what it hit dies. Gold on one square is one pile. Walking over gear tells you whether it is better or worse than yours, counting what you were taught.',
+  'Fighting manuals: Dash (2 FP, two squares in one move, over water, blood, fire or a trap), Whirlwind, Crushing Blow, Riposte, Second Breath, Leg Sweep, Iron Stance. Your Fighting (or Toughness, for Dash, Second Breath and Iron Stance) decides whether you learn one.',
+  'Two kinds of naming: identify names magical things; the new appraise names the plain ones \u2014 food, drink, ordinary weapons and armour. Traders charge about a third of what they did to name things.',
+  'People do more: some tell you things (the way down, the traps, what is on the floor, hidden ways, your god, a riddle\u2019s answer), some want things and pay for them, the armourer, digger and deserter mend gear. Everything new you get out of somebody adds to your score.',
+  'People you have found stay on your map, dimmed, wherever you last saw them.',
+  'Every riddle\u2019s answer is in a codex leaf. Read it and the gate or the lid shows you knowing it; the codex marks which leaves hold an answer.',
+  'Below the sixth floor, things with hands and wits see the traps you set and go round them.',
+  'Every class\u2019s path has been looked over so no step is a dead one; the Bellringer, Idiot and Vigil got a last step where one was missing.',
+  'New class: Chaos. Every time you go down a floor you become another class \u2014 their health, attack, defence, sight, focus, weapons and abilities. What you learn stays. A short path of its own.',
+  'Fewer relics lying about.',
+  'Full screen: on the title screen and in Settings \u2192 Display, with how to install the game as an app on a phone.',
+  'If this device is holding an older copy of the game, the title screen offers to update it, and a delver made on a newer version is never loaded into an older copy.'
+ ]},
  {v:'0.28.1',d:'23 Nov 2026',n:[
   'Your arrows, throws and workings now fly over anything lower than you — tables, braziers, troughs, lecterns — and between bars, the same as the things shooting at you always could. Walls, columns, statues, shelves, crates, machines, looms, trees and shut doors still stop them (a shut door used to let them through).',
   'Shots fly straight over water, blood, mud and the rest. Something hiding under the surface only stops a shot if you aimed at that very square; otherwise the shot passes over it to what you were shooting at.'
@@ -16634,7 +17293,7 @@ function charSheet(){
       return '<tr><td style="color:'+R.c+'">\u26e8 '+esc(R.n)+'</td><td>'+esc(R.t)+'</td></tr>';}).join('')+'</table>':'')+
     '<p class="legendHead">The run so far</p><p class="legendNote">Floor '+depth+' \u00b7 '+turns+' turns \u00b7 '+kills+
       ' slain \u00b7 '+P.gold+' gold \u00b7 '+CODEX.length+' leaves read \u00b7 '+(r?r.fls:1)+' floors walked. '+
-      'Taught: '+esc((P.cl.hand||[]).join(', '))+'; clumsy with '+esc((P.cl.poor||[]).join(', '))+'.</p>'+
+      'Taught: '+esc(wkList(P.cl.hand))+'; clumsy with '+esc(wkList(P.cl.poor))+'.</p>'+
     '<p class="legendNote">Made on '+(P.ver?'v'+esc(P.ver):'an older version')+' \u00b7 playing v'+GAME_VERSION+'.</p>'+
     '</div>';
   modal({title:charName()+' \u00b7 '+P.cl.n,
@@ -17456,7 +18115,7 @@ function helpScreen(){
     makeTable();
   modal({title:'How it is played',
     flavor:'Twenty-five floors. Death is permanent — the run ends and the codex goes with you, '+
-      'though your kit stays where you fell and a strongbox keeps what you put in it.\n\n'+
+      'though your kit stays where you fell and a strongbox keeps what you put in it \u2014 for anybody who comes down after you.\n\n'+
       'Hunger, thirst, bleeding, poison and muddled thinking all run on their own clock. '+
       'Focus comes back very slowly, and not at all while something is hunting you, '+
       'so spend it on purpose. Slow healing works the same way: on the quiet walk, '+
@@ -17568,8 +18227,8 @@ function classTable(c){
   });
   out+='</table>';
   out+='<div class="clsLegend"><i class="d on">●</i> starts with · <i class="d can">○</i> can grow into · <i class="d no">●</i> out of reach</div>';
-  out+='<div class="clsWords"><span class="k">Taught</span> '+esc((c.hand||[]).join(', ')||'—')+
-    ' · <span class="k">clumsy with</span> '+esc((c.poor||[]).join(', ')||'—')+'</div>';
+  out+='<div class="clsWords"><span class="k">Taught</span> '+esc(c.chaos?'whatever you are this floor':(wkList(c.hand)||'—'))+
+    ' · <span class="k">clumsy with</span> '+esc(c.chaos?'the same':(wkList(c.poor)||'—'))+'</div>';
   if(c.branches)out+='<div class="clsWords"><span class="k">Paths</span> '+esc(c.branches.join(' \u00b7 '))+'</div>';
   out+='<div class="clsWords"><span class="k">q '+esc(c.a1.n)+'</span> ('+c.a1.c+' FP) — '+esc(abilHow(c.id,1)||c.a1.t)+
     '<br><span class="k">e '+esc(c.a2.n)+'</span> ('+c.a2.c+' FP) — '+esc(abilHow(c.id,2)||c.a2.t)+'</div>';
@@ -17728,7 +18387,10 @@ function setPendingName(n){
 }
 
 function begin(c,q){
+  var chaosStart=0;
+  if(c&&c.chaos){var cf=chaosForms();c=chaosCl(cf[rnd(cf.length)].id);chaosStart=1;}
   recReset();
+  try{refreshBoxes();}catch(e){}
   P={runId:Date.now().toString(36)+Math.random().toString(36).slice(2,7),
      ver:GAME_VERSION,
      cls:c.id,cl:c,quest:q.id,qd:q,x:0,y:0,
@@ -17752,6 +18414,7 @@ function begin(c,q){
   /* and their name is the name on the board from here on, so the next one you
      make offers it back rather than making you type it twice */
   if(P.who)setWho(P.who);
+  if(chaosStart){P.chaos=1;P.forms=1;}
 
   P.st={dmg:0,dis:0,loot:0,used:0,sold:0,ex:0,fl:{1:1}};
   var wi=WEAPONS.map(function(w){return w.n;}).indexOf(c.w);
@@ -17806,6 +18469,7 @@ function begin(c,q){
   enterLevel(1,true);
   say(q.hook,'lore');
   say('You are '+c.n+'. '+c.t,'deep');
+  if(P.chaos)say('You are Chaos: every time you go down a floor you will be somebody else. What you learn, you keep.','deep');
   say('This time you pray to '+godOf().n+' \u2014 '+godOf().about+'. What it wants of you, you will have to find out.','deep');
   say('Press x to search around you, z to take a trap apart, o to shut a door behind you, p to pray, t to drop, space on a stair to use it. Click anything you can see to be told what it is.','warn');
   $('codexCount').textContent=CODEX.length;
@@ -17836,7 +18500,8 @@ var STAT_MAX={
  cutpurse:   {arms:7, body:6, craft:4,eye:9,search:8,sight:6, faith:3, magic:5},
  bellringer: {arms:5, body:7, craft:7,eye:4,search:4,sight:4, faith:10,magic:9},
  idiot:      {arms:6, body:9, craft:5,eye:5,search:5,sight:5, faith:5, magic:3},
- vigil:      {arms:7, body:4, craft:3,eye:8,search:7,sight:10,faith:5, magic:5}
+ vigil:      {arms:7, body:4, craft:3,eye:8,search:7,sight:10,faith:5, magic:5},
+ chaos:      {arms:6, body:6, craft:6,eye:6,search:6,sight:6, faith:6, magic:6}
 };
 var STAT_GAP=3;
 /* what one more step on each row actually does, said plainly */
@@ -17882,10 +18547,10 @@ function useOf(keys){var u=(P&&P.use)||{};return keys.reduce(function(s,k){retur
 
 /* ── what practice teaches ── */
 var MASTERY=[
- {id:'blade',keys:['blade'],n:'Swordwork',what:'hits with a blade',ranks:[
+ {id:'blade',keys:['blade','knife'],n:'Bladework',what:'hits with a sword or a knife',ranks:[
    {at:25,n:'Deep Cuts',t:'A quarter of your blade hits open a wound that keeps bleeding.',ap:function(){P.sk.deepCuts=1;}},
    {at:90,n:'Flurry',t:'One strike in eight lands twice.',ap:function(){P.quick+=0.12;}}]},
- {id:'heavy',keys:['heavy'],n:'Heavy Arms',what:'hits with a heavy weapon',ranks:[
+ {id:'heavy',keys:['heavy','axe'],n:'Heavy Arms',what:'hits with a heavy weapon or an axe',ranks:[
    {at:25,n:'Sunder',t:'Your heavy blows go through half of what a thing wears.',ap:function(){P.sk.sunder=1;}},
    {at:90,n:'Crushing Blows',t:'Anything held, pinned or reeling takes 30% more from you.',ap:function(){P.sk.crush=1;}}]},
  {id:'pole',keys:['reach','staff'],n:'Long Arms',what:'hits with a spear or a staff',ranks:[
@@ -17921,7 +18586,7 @@ var MASTERY=[
    {at:25,n:'Light Sleeper',t:'A rest closes wounds twice as fast.',ap:function(){P.sk.sleeper=1;}}]}
 ];
 /* a handful of things anybody might pick up, each once */
-var GENERAL=['Stone Heart','Set Jaw','Broad Shoulders','Heavy Purse'];
+var GENERAL=['Stone Heart','Set Jaw','Broad Shoulders','Heavy Purse','Fire in the Arm','Cold Iron','Venomed Points','Barbed Points','Deep Element'];
 
 /* ── the rules of choosing ── */
 function pickAt(key){return (P.pickAt||{})[key];}
@@ -17961,7 +18626,14 @@ function choiceList(){
   });
   GENERAL.forEach(function(nm){
     var S=COMMON_SKILLS.filter(function(x){return x.n===nm;})[0];if(!S)return;
-    out.push({kind:'general',S:S,key:'g:'+nm,n:nm,short:nm,t:S.t,ok:!nodeTaken(nm),why:nodeTaken(nm)?'taken':'',taken:nodeTaken(nm),
+    var gw=nodeTaken(nm)?'taken':'';
+    /* the harm you put into a blow is one kind for the hand and one for the shot */
+    if(!gw&&S.el===1&&P.sk.meleeEl)gw='your blows already carry '+ELEMS[P.sk.meleeEl].n;
+    if(!gw&&S.el===2&&P.sk.shotEl)gw='your shots already carry '+ELEMS[P.sk.shotEl].n;
+    if(!gw&&(S.el===1||S.el===2)&&P.lvl<4)gw='from level 4';
+    if(!gw&&S.el===3&&!(P.sk.meleeEl||P.sk.shotEl))gw='needs Fire in the Arm, Cold Iron, Venomed Points or Barbed Points';
+    if(!gw&&S.el===3&&P.lvl<7)gw='from level 7';
+    out.push({kind:'general',S:S,key:'g:'+nm,n:nm,short:nm,t:S.t,ok:!gw,why:gw,taken:nodeTaken(nm),
       go:function(){S.ap();}});
   });
   return out;
@@ -18540,7 +19212,7 @@ function applyPlenty(d){
     for(var i=0;i<add;i++){var s=spot(0);if(!s)continue;var it;
       if(k==='food')it=supplyOf(function(S){return S.food||S.drink;},d);
       else if(k==='gold')it={t:'gold',amt:coin(18+rnd(20+d*4))};
-      else if(k==='magic')it=chance(55)?{t:'potion',i:rnd(POTIONS.length)}:{t:'scroll',i:rnd(SPELLS.length)};
+      else if(k==='magic')it=chance(55)?{t:'potion',i:rnd(POTIONS.length)}:{t:'scroll',i:scrollIdx()};
       else{it=makeItem(d+1);var g=0;while(lootKind(it)!=='gear'&&g++<8)it=makeItem(d+1);}
       it.x=s.x;it.y=s.y;loot.push(it);}
   });
@@ -20129,6 +20801,25 @@ var BRIGHT=(function(){var o=null;try{o=JSON.parse(localStorage.getItem('delve.b
 function brightApply(){var f=DELVE_BRIGHT_FILTER(BRIGHT);document.documentElement.style.filter=f||'';}
 function brightSave(){try{if(BRIGHT.b===1&&!BRIGHT.lift)localStorage.removeItem('delve.bright');
   else localStorage.setItem('delve.bright',JSON.stringify(BRIGHT));}catch(e){}brightApply();}
+var INSTALL_EVT=null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();INSTALL_EVT=e;});
+function isStandalone(){try{return (window.matchMedia&&window.matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)||navigator.standalone===true;}catch(e){return false;}}
+function isFull(){return !!(document.fullscreenElement||document.webkitFullscreenElement)||isStandalone();}
+function toggleFull(){
+  var d=document,e=d.documentElement;
+  try{
+    if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return;}
+    var f=e.requestFullscreen||e.webkitRequestFullscreen;
+    if(f){var pr=f.call(e,{navigationUI:'hide'});if(pr&&pr.catch)pr.catch(function(){say(appHowTo(),'warn');});}
+    else say(appHowTo(),'warn');
+  }catch(x){say(appHowTo(),'warn');}
+}
+function appHowTo(){
+  if(isStandalone())return 'You are playing it as an app already \u2014 no browser around it.';
+  var ua=navigator.userAgent||'',ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  if(ios)return 'On an iPhone or iPad: open the game in Safari, tap Share, then \u201cAdd to Home Screen\u201d. Open it from the new icon and it runs as an app, with no browser around it. (iPhones do not let a web page go full screen any other way.)';
+  return 'To play it as an app: in Chrome, open the \u22ee menu and choose \u201cAdd to Home screen\u201d or \u201cInstall app\u201d (or use the button above when it shows). Open it from the new icon and it runs full screen.';
+}
 function displayPane(body){
   var wrap=el('div','layPane');
   var row=el('div','layRow');var nm=el('div','layName');nm.appendChild(el('b','','Brightness'));
@@ -20161,6 +20852,17 @@ function displayPane(body){
   ['#0E0D0C','#141519','#1B1D22','#2A2D34','#3A352E','#837D73','#6E9280','#B04A44','#C89A50','#8B7BC8','#EDE6DA'].forEach(function(c){
     var i=el('i');i.style.background=c;sw.appendChild(i);});
   wrap.appendChild(sw);
+  /* v0.29: full screen, and installing the game as an app */
+  var fr=el('div','layRow');var fn=el('div','layName');fn.appendChild(el('b','','Full screen'));
+  fn.appendChild(el('i','','hide the browser around the game'));fr.appendChild(fn);
+  var fseg=el('div','laySeg');
+  var fb=el('button',isFull()?'on':'',isFull()?'Leave full screen':'Go full screen');fb.type='button';
+  fb.addEventListener('click',function(){toggleFull();setTimeout(function(){settingsScreen('display');},400);});
+  fseg.appendChild(fb);
+  if(INSTALL_EVT){var ib=el('button','','Install as an app');ib.type='button';
+    ib.addEventListener('click',function(){try{INSTALL_EVT.prompt();INSTALL_EVT=null;}catch(e){}});fseg.appendChild(ib);}
+  fr.appendChild(fseg);wrap.appendChild(fr);
+  wrap.appendChild(el('p','legendNote',appHowTo()));
   var acts=el('div','kbActs');
   var def=el('button','icBtn','Set to defaults');
   def.addEventListener('click',function(){BRIGHT={b:1,lift:0};brightSave();settingsScreen();});
@@ -20373,7 +21075,43 @@ function flyRider(m,rider){
   }
 }
 function adjMons(r){return mons.filter(function(m){return !m.watcher&&!lurkHidden(m)&&Math.max(Math.abs(m.x-P.x),Math.abs(m.y-P.y))<=r;});}
+/* v0.29: the fighting techniques */
+function martialCast(id,dx,dy){
+  var adjF=function(){return mons.filter(function(m){return !m.watcher&&!lurkHidden(m)&&Math.max(Math.abs(m.x-P.x),Math.abs(m.y-P.y))===1;});};
+  switch(id){
+    case 'dash':{
+      if(!dx&&!dy)return true;
+      var free=function(x,y){return x>0&&y>0&&x<MAP_W-1&&y<MAP_H-1&&!SOLID[map[y][x]]&&map[y][x]!==T_DOOR&&
+        !mons.some(function(m){return m.x===x&&m.y===y&&!lurkHidden(m);})&&!npcs.some(function(n){return n.x===x&&n.y===y;});};
+      var mid={x:P.x+dx,y:P.y+dy},far={x:P.x+dx*2,y:P.y+dy*2};
+      if(!free(mid.x,mid.y)){say('Something is in the way of that.','warn');return true;}
+      var land=free(far.x,far.y)?far:mid;
+      var over2=land===far&&map[mid.y][mid.x]!==T_FLOOR;
+      P.x=land.x;P.y=land.y;
+      say(land===far?('You go two paces in one'+(over2?', clear over what was between.':'.')):'Only one pace \u2014 there is no room for the second.','good');
+      arrive();return true;}
+    case 'whirl':{var a=adjF();if(!a.length){say('You swing at nothing.','warn');return true;}
+      a.forEach(function(m){if(m.hp>0&&mons.indexOf(m)>=0)strike(m,1);});return true;}
+    case 'crushb':{var tx=P.x+dx,ty=P.y+dy;
+      var m=mons.filter(function(e){return e.x===tx&&e.y===ty&&!e.watcher;})[0];
+      if(!m){say('Nothing there to hit.','warn');return true;}
+      strike(m,2);
+      if(m.hp>0&&mons.indexOf(m)>=0){var bx=m.x+dx,by=m.y+dy;
+        if(bx>0&&by>0&&bx<MAP_W-1&&by<MAP_H-1&&!SOLID[map[by][bx]]&&!mons.some(function(e){return e.x===bx&&e.y===by;})&&!(bx===P.x&&by===P.y)){
+          m.x=bx;m.y=by;say(cap(monKind(m).n)+' is knocked back a pace.','good');}
+        else{m.held=Math.max(m.held||0,1);say(cap(monKind(m).n)+' hits the wall behind it and reels.','good');}}
+      return true;}
+    case 'riposte':P.riposte=8;say('You set your feet and wait for it.','good');return true;
+    case 'swind':{var h=Math.min(P.maxHp-P.hp,Math.round(P.maxHp*0.25));P.hp+=h;say('You get your breath back. +'+h+' health.','good');return true;}
+    case 'sweep':{var a2=adjF();if(!a2.length){say('Your foot finds nothing.','warn');return true;}
+      a2.forEach(function(m){if(!monKind(m).boss){m.held=Math.max(m.held||0,1);}});
+      say(a2.length===1?cap(monKind(a2[0]).n)+' goes down.':a2.length+' of them go down.','good');return true;}
+    case 'stance':P.stanceT=10;say('You set yourself like a post. +6 defence for ten turns.','good');return true;
+  }
+  return false;
+}
 function castNew(id,dx,dy){
+  if(martialCast(id,dx,dy))return true;
   switch(id){
     case 'rime':fly(dx,dy,Math.round(8+P.lvl*1.5+roll(4)),'Rime takes',0,0,'slow');return true;
     case 'venom':fly(dx,dy,6+P.lvl+roll(3),'The venom takes',0,0,'poison');return true;
@@ -20617,9 +21355,15 @@ function placeScraps(d){
   if(d>=LAST)return;
   if(chance(50)){var s=spot(1);if(s)loot.push({t:'page',gc:1,x:s.x,y:s.y});}
 }
+/* v0.29: a fighting manual turns up on about one floor in five */
+function placeManual(d){
+  if(d<2||d>=LAST||!chance(d<=6?22:17))return;
+  var q=spot(1);if(q)loot.push({t:'book',i:martialIdx(),x:q.x,y:q.y});
+}
 function floorExtras26(d){
   if(d>=LAST||!P)return;
   try{placeScraps(d);}catch(e){}
+  try{placeManual(d);}catch(e){}
   try{rewardNooks(d);}catch(e){}
   try{placeSpellbook(d);}catch(e){}
 }
@@ -20764,7 +21508,7 @@ function vaultDoor(x,y){
   var g=null;
   for(var tries=0;tries<30&&!g;tries++){var c=makeItem(L);if(c.t==='weapon'||c.t==='armor'||c.t==='unique')g=c;}
   if(!g)g=temper({t:chance(60)?'weapon':'armor',i:0,r:0},L);
-  if(g.t==='weapon'&&!g.i)g.i=rnd(WEAPONS.length);
+  if(g.t==='weapon'&&!g.i)g.i=pickWeapon(depth);
   if(g.t!=='unique')g.r=Math.min(RARITY.length-1,Math.max(g.r||0,rollRarity(L)+1));
   g.cursed=null;
   put(g);
@@ -20895,7 +21639,7 @@ function jobReward(n,J,size){
   var gear=function(){var g=null;
     if(size==='big'&&deep>=5&&chance(55))g={t:'unique',i:randUnique()};
     else{for(var k=0;k<30&&!g;k++){var c=makeItem(deep+3);if(c.t==='weapon'||c.t==='armor')g=c;}
-      if(!g)g=temper({t:'weapon',i:rnd(WEAPONS.length),r:0},deep+3);
+      if(!g)g=temper({t:'weapon',i:pickWeapon(deep),r:0},deep+3);
       g.r=Math.min(RARITY.length-1,Math.max(g.r||0,rollRarity(deep+3)+1));}
     g=temper(g,deep+3);g.cursed=null;return g;};
   var G=gear();
@@ -20990,10 +21734,10 @@ function orderItems(kind,L){
     case 'relic':
       out.push(chance(50)?{t:'ring',i:rnd(RINGS.length)}:{t:'potion',i:lookOfPotion(['giant','wellspring','fleet','proof'][rnd(4)])});break;
     case 'paper':
-      out.push({t:'book',i:bookSpell(L)});out.push({t:'scroll',i:rnd(SPELLS.length)});break;
+      out.push({t:'book',i:bookSpell(L)});out.push({t:'scroll',i:scrollIdx()});break;
     case 'iron':{
       var g=temper({t:chance(55)?'weapon':'armor',i:0,r:0},L);
-      if(g.t==='weapon')g.i=rnd(WEAPONS.length);else g.i=rnd(ARMORS.length);
+      if(g.t==='weapon')g.i=pickWeapon(depth);else g.i=rnd(ARMORS.length);
       g.r=Math.min(RARITY.length-1,rollRarity(L)+2);g.cursed=null;out.push(temper(g,L));break;}
     default:{var it=makeItem(L+2);if(it.t==='weapon'||it.t==='armor')it.r=Math.min(RARITY.length-1,(it.r||0)+1);it.cursed=null;out.push(it);}
   }
@@ -21112,7 +21856,29 @@ function vaultNote(d){
   return ' A sealed vault (∎) on this floor wants '+V.n+(have?' — you are carrying it.':' — somewhere a few floors below.');
 }
 
+/* v0.29: is there a newer copy of the game than the one this device is holding? */
+var UPDATE_TO=null;
+function verNum(v){return String(v||'0').split('.').map(function(x){return parseInt(x,10)||0;});}
+function verCmp(a,b){var x=verNum(a),y=verNum(b);for(var i=0;i<Math.max(x.length,y.length);i++){var d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1;}return 0;}
+function updateNow(){
+  var base=location.href.split('#')[0].split('?')[0];
+  try{sessionStorage.setItem('delve.updated',String(Date.now()));}catch(e){}
+  location.replace(base+'?v='+Date.now());
+}
+function checkUpdate(){
+  if(!/^https?:/.test(location.protocol)||typeof fetch!=='function')return;
+  if(isHostedPage&&isHostedPage()&&!/github\.io/.test(location.host))return;
+  var base=location.href.split('#')[0].split('?')[0];
+  fetch(base+'?check='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).then(function(t){
+    var m=/GAME_VERSION='([^']+)'/.exec(t||'');
+    if(m&&verCmp(m[1],GAME_VERSION)>0){UPDATE_TO=m[1];
+      if(!P||over){if(ui&&ui.title==='Delve')titleScreen();}
+      else say('A newer Delve (v'+m[1]+') is out. Save, then choose \u201cUpdate\u201d on the title screen.','warn');}
+  }).catch(function(){});
+}
 $('goBtn').onclick=titleScreen;
+setTimeout(checkUpdate,1500);
+setTimeout(function(){try{refreshBoxes();}catch(e){}},3000);
 $('handStat').addEventListener('click',function(){if(P&&P.cl&&!ui&&!over)swapHands();});
 $('codexCount').textContent=CODEX.length;
 fitView();
