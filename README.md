@@ -1,6 +1,6 @@
-# Delve — handoff notes (current: v0.28, 19 Nov 2026)
+# Delve — handoff notes (current: v0.29, 11 Dec 2026)
 
-The files in this project are the latest build (`delve/Index.html` should be v0.28 — check `GAME_VERSION='0.28'`). **If the project copy still says 0.27.2, the v0.28 upload didn't land — ask Beau for his latest index.html.** (19 Nov: `project_write` with `local_path` was refused because the 1.2 MB file can't be Read in full; Beau was asked to upload v0.28 to the project himself.) **Start every new chat from these:**
+The files in this project are the latest build (`delve/Index.html` should be v0.29 — check `GAME_VERSION`; written to the project 11 Dec, local_path worked again). **The project copy may lag: GitHub is the source of truth.** Compare first (browser pane: api.github.com/repos/beaustapley-ai/delve/commits?path=index.html, raw.githubusercontent.com/beaustapley-ai/delve/<sha>/index.html, SHA-256 in page JS vs `sha256sum` locally). (19 Nov: `project_write` with `local_path` was refused because the 1.2 MB file can't be Read in full; Beau was asked to upload v0.28 to the project himself.) **Start every new chat from these:**
 
 - `delve/Index.html` — the whole game (HTML/CSS/JS, one file). Same file is `index.html` on GitHub and `Index` in Apps Script. `GAME_VERSION` and the `VERSIONS` changelog live near the "versions" section.
 - `delve/Code.gs` — Apps Script back end (leaderboard, keep, accounts, recordings). Unchanged since v0.23. Note: its `topRuns()` is capped at `TOP_N = 50` — the page no longer uses it for the board (see `allRuns` below); it's only the fallback and the return value of `submitRun`.
@@ -27,6 +27,36 @@ To pick up work: `project_read` the files, make changes, test, deliver, then `pr
 **Every run by every player is fetched and visible to everyone.** Never filter or hide board entries by player or account. The table draws the top `REC_SHOW = 100` rows *in the current sort order* (Beau's call), but the whole board is always fetched so each run's # is its place out of all runs and tab counts are right; sorting by another column (Player, When…) reaches every run.
 - Page: `DELVE_FETCH_BOARD` calls `allRuns` (falls back to `topRuns` if the back end is older). `recordScreen` re-fetches every time it opens. `boardRows` ranks against the full list, draws the first `REC_SHOW`, and adds a "Showing the first 100 of N" note. `mergeRuns` dedupes only on a non-zero `when`.
 - v0.26.2 catch-up sync: `syncRunsUp(board)` sends local `delve.records` the shared board lacks.
+
+## v0.29 (11 Dec 2026) — big playtest round (24 items)
+**Back end changed: Code.gs + Api.gs** (Beau must paste both and Deploy → New version; run setUpBoard once to make the Boxes/Remains tabs).
+- **Shared strongboxes** (Beau: "shared by every player"): Api.gs `boxFloors/boxList/boxPut/boxTake` on a Boxes tab (Id, Floor, When, Player, Item; cap 40 a floor; take by id under lock). Page: `BOXF` (fetched by `refreshBoxes()` at boot +3s, in `begin`, on load), `boxCount(d)`, `openCache` → `sharedBox(c,list)`; falls back to the old per-browser `openCacheLocal` when `BOXF===null` (no back end / older back end). `boxMigrate()` pushes old local `delve.caches` items up once.
+- **Shared remains**: Api.gs `boneFloors/bonePut/boneTake` (Remains tab, keeps 120). `leaveBones` also `bonePut`s and says what stays; `placeBones(d)` places a `shared:1` bones placeholder when `BONEF[d]`; `takeBones` fetches the record on pickup.
+- **Score**: new part `talks` (25) — `talkCount()` on each new NPC topic and each service. Code.gs now has HEADERS + Jobs, Vaults, Quick, Talks (cols 27–30) and SCORE_PARTS with jobs/vaults/quick/talks (the server never counted v0.27.1's three before). `addStatColumns_` inserts columns if the sheet is narrower and rescores once.
+- **Weapons**: kinds now blade(sword), knife, heavy, axe, reach, staff, bow (+ 'dart' proficiency for darts). WEAPONS appended 14–24 (hatchet, bearded axe, great axe, stiletto, long knife, broadsword, war hammer, quarterstaff, longbow, glaive, javelin); a knife / pair of knives / Nine-Fingers' / Quill-knife → k 'knife'. `pickWeapon(d)` replaces `rnd(WEAPONS.length)` (bows weight 1 at d≤4, 5 at d5, 9 at d≥6). Class hand/poor lists redone. `WK_NAME/WK_ONE/wkList` for display. Mastery: Bladework keys blade+knife; Heavy Arms heavy+axe.
+- **Glyphs**: `WEP_GLYPH` in `itemGlyph` — ) sword † knife Ŧ heavy ¬ axe ¦ spear ſ staff } bow; darts ›; food ♣ (was ~, same as water); relic ∆.
+- **Darts**: `supplyOf` weight 5 at d≤5, 0 below. Dart/throw damage ×1.15 taught / ×0.6 clumsy.
+- **Elemental weapons**: `rec.el={k,n}` rolled in `temper()` via `rollElem` (odds by rarity 2/6/14/26/40/55% + d/2; n=1+d/3+r). `ELEMS`, `elemHit(m,el)`, `meleeElems()`, `shotElems()` (FLY_EL from bow `P.off.el` or thrown weapon). Name suffix "of embers/rime/venom/thorns/sparks". Worth + price include it.
+- **Elemental upgrade path**: GENERAL picks Fire in the Arm / Cold Iron (`P.sk.meleeEl`, lv4+, one), Venomed / Barbed Points (`P.sk.shotEl`, lv4+, one), Deep Element (+3, lv7, needs one).
+- **Thrown weapon stops on hit**: `doThrow` lands at `FLY_TRACE.hits[0]` when it hit. `mergeGold()` each `endTurn`. `feetCmp(it)` on the at-feet line.
+- **Manuals + spells** (SPELLS appended 32–39): `appraise` (mundane naming, `appraiseAll`), martial `dash, whirl, crushb, riposte, swind, sweep, stance` (`martial:1, st:'arms'|'body'`). `scrollIdx()` never gives a martial; `bookSpell` excludes them; `placeManual(d)` ~1 floor in 5; `martialOdds(sp)=22+9·stat+2·(lvl−1)−2·fp`, clamp 12–95; `castSpell` routes martial to `martialCast` (no god 'working', no silence). `P.riposte`, `P.stanceT` tick in `endTurn`; riposte in `monAttack`. BOOK_LOOKS/SCROLL_LOOKS +8 each.
+- **NPCs**: `SERVICES[role]={know,want,fix}`, `svcCards(n)` added to the start node and `exhausted()`; `svcKnow` (stairs, water, name, iron, altar, traps, below, monsters, light, seams, god, riddle), `WANT_SAY` + `svcReward`, mending at `fixPrice()` (armourer, digger, deserter). Found NPCs drawn dimmed on the main map when out of sight.
+- **Riddles ↔ codex**: `riddleLeaves(r)` (leaf text with the answer as a word, own book first, plus 20 new LORE leaves with `ra:` answer), `riddleKnownLine/riddleMark` use a read leaf, `riddleSeed` pushes an answering leaf to the top of `loreDeck` when a riddle is set; codex tags those leaves.
+- **Trap avoidance**: `trapWise(m,K)` (depth ≥6, has hands, not lurker) → `step` refuses a `mine` trap square with chance min(75,(depth−5)·8)%, up to 4 tries.
+- **Balance**: weak nodes boosted on all seven classes; new last steps Ringing Iron (bellringer), Charmed Life (idiot, `luck2`), Sentinel (vigil); Worked It Out makes idiot abilities free.
+- **Chaos class**: `CHAOS` pushed onto CLASSES; `chaosCl(formId)` = Object.create(form) with chaos skills/branches; `P.chaos=1`, `P.cls` = current form id (so abilities/APT/class checks follow the form). `enterLevel` wrapper → `chaosArrive()` → `chaosShift()` swaps base hp/atk/def/sight/foc deltas. Records use `clsLabel()`/`clsIdOf()` ('Chaos'/'chaos').
+- **Relics**: makeItem 2%→1%, shrine 62→30%, room gives 56/58→30%, reliquary second 55→20%.
+- **Merchant naming** ~⅓ price (`namePrice`).
+- **Full screen / app**: Settings → Display row + title-screen card (`toggleFull`, `INSTALL_EVT` from beforeinstallprompt, `appHowTo()` with iPhone Add-to-Home-Screen steps). Manifest already `display: fullscreen`.
+- **Older copy on a device**: `checkUpdate()` fetches the page no-store and compares `GAME_VERSION` (`verCmp`) → "Update to version X" title card (`updateNow` reloads with a cache-busting query). `doLoadState` refuses a save with a newer `P.ver` and offers the update. (A device already stuck on ≤0.28.1 just needs one hard refresh.)
+- Tested: glyphs, bow/dart rates, element hit + immunity, thrown kill landing, gold merge, feet compare, dash over water, whirl, riposte, appraise, NPC know/want/score, all 52 riddles have leaves, Chaos start/shift/save/load/record, trap avoidance, shared box put/take + shared bones with a fake back end, newer-save guard, 0.28.1 save loads in 0.29, 8-class bot.
+
+## v0.28.1 (23 Nov 2026) — what stops a shot
+Beau: player projectiles were stopped by blood/water and room objects while enemy shots weren't. Rule now: a player shot stops only on something as tall as you, or goes into water/blood only if you aimed at that square.
+- `SHOT_STOP` = `OPAQUE` minus soft tiles (smoke, growth, reeds): wall, column, hidden, shelf, statue, machine, crate, loom, tree, shut/locked/warded/barred door, hard, crack, ascend. Tables, braziers, troughs, lecterns, bars → shot passes. (Shut `T_DOOR` used to let player shots through — fixed.) `shotClear(x0,y0,x1,y1)` is the player twin of `lineClear` (enemy shots still use `lineClear`/`OPAQUE`).
+- `flyTo0` stops on `SHOT_STOP`; a hidden lurker (`lurkHidden`) on the path is flown over unless it's on `FLY_AIM` (the clicked square, set by the `resolveAimAt` wrapper → `resolveAimAt0`). Direction-only shots never stop on hidden lurkers.
+- `volleyLine` uses `SHOT_STOP`; volley precheck uses `shotClear`. `lineEnd` (thrown things/flasks) flies over low SOLID tiles but never lands on one; skips hidden lurkers unless aimed at.
+- Tested: 14 tile kinds between shooter and target, lurker in deep water (over / aimed at), throw landing over a table, enemy line unchanged, 7-class bot.
 
 ## v0.28 (19 Nov 2026) — gods, and the Village Idiot in numbers
 (Built on 0.27.2, then merged with 0.27.3 from GitHub, which was never saved to this project: 0.27.3 (18 Nov) only added the song 'Absolution Apparatus' to the Book III list (`3:[...]` in the soundtrack table, between Red Silhouette and Heartstrings) plus its VERSIONS entry. Check GitHub's latest index.html against the project copy before each round; commit list: api.github.com/repos/beaustapley-ai/delve/commits?path=index.html, readable from the browser pane.)
@@ -85,6 +115,8 @@ Beau's design calls: hidden quick-descent gifts (yes; no "wanderer" pressure), k
 - **Maps**: `placeRiddleGate(d)`, `rewardNooks(d)`, `placeSpellbook` from `floorExtras26(d)`.
 
 ## Recent versions
+- 0.29 — shared strongboxes + remains (back end), weapon kinds/glyphs/elements, manuals + Dash, appraise, NPC services + talk score, riddles in the codex, smart trap avoidance, class balance, Chaos class, full screen, update check.
+- 0.28.1 — player shots fly over low objects, bars, water and blood; shut doors now stop them.
 - 0.28 — each god's likes/hates fixed (temper and gifts still random); haste only counts genuinely skipping a floor; Codex "Your god" tab with cross-run lore; Village Idiot text in numbers.
 - 0.27.2 — own traps never hurt the player; lifting your own trap back is free.
 - 0.27.1 — stacked traps; fewer arrows; vaults; errands, rescues, orders, restocks; quick-descent gifts; people on the map.
