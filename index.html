@@ -266,6 +266,7 @@ canvas#screen{display:block;margin:auto;}
 #markWrap canvas{max-height:19vh;width:auto;}
 .cards{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;max-width:700px;}
 .cards.narrow .card{width:148px;}
+.cardHead{flex-basis:100%;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);margin:8px 0 0;text-align:left;border-bottom:1px solid var(--edge);padding-bottom:3px;}
 /* the colour scale: swatches, not cards */
 .cards.tints{max-width:420px;gap:6px;align-items:center;}
 .tint{width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;}
@@ -810,7 +811,9 @@ var T_WALL=0,T_FLOOR=1,T_DOWN=2,T_UP=3,T_GATE=4,T_SIGIL=5,T_COLUMN=6,T_BARS=7,
     T_LECTERN=38,T_ASCEND=39,
     /* v0.24: the lie of the land — deep water, a crust over fire, lit floor,
        web, standing blood, reeds, briars, a causeway, and floor that crumbles */
-    T_DEEP=40,T_CRUST=41,T_LITF=42,T_WEB=43,T_GORE=44,T_REEDS=45,T_BRAMBLE=46,T_BRIDGE=47,T_CRUMB=48;
+    T_DEEP=40,T_CRUST=41,T_LITF=42,T_WEB=43,T_GORE=44,T_REEDS=45,T_BRAMBLE=46,T_BRIDGE=47,T_CRUMB=48,
+    /* v0.30: fouled water on the forest floors — it poisons */
+    T_FOUL=49;
 
 var DOORISH={};DOORISH[T_DOOR]=1;DOORISH[T_OPEN]=1;DOORISH[T_LOCKED]=1;DOORISH[T_WARD]=1;DOORISH[T_BARRED]=1;
 /* the doors that stop you until something is done about them */
@@ -824,7 +827,7 @@ var SOLID={},OPAQUE={},SLOW={};
  T_LOOM,T_TROUGH,T_LOCKED,T_WARD,T_HARD,T_BARRED,T_CRACK,T_LECTERN,T_ASCEND].forEach(function(t){SOLID[t]=1;});
 [T_WALL,T_COLUMN,T_HIDDEN,T_SHELF,T_MACHINE,T_CRATE,T_LOOM,
  T_DOOR,T_LOCKED,T_WARD,T_TREE,T_HARD,T_BARRED,T_STATUE,T_GROWTH,T_SMOKE,T_CRACK,T_ASCEND,T_REEDS].forEach(function(t){OPAQUE[t]=1;});
-[T_WATER,T_RUBBLE,T_BONES,T_MOSS,T_GRATE,T_FUNGUS,T_SWAMP,T_GROWTH,T_TREE,T_DEEP,T_GORE,T_BRAMBLE].forEach(function(t){SLOW[t]=1;});
+[T_WATER,T_RUBBLE,T_BONES,T_MOSS,T_GRATE,T_FUNGUS,T_SWAMP,T_GROWTH,T_TREE,T_DEEP,T_GORE,T_BRAMBLE,T_FOUL].forEach(function(t){SLOW[t]=1;});
 /* v0.28.1: what stops something you shoot or throw. Only what stands as tall as
    you does — walls, columns, statues, shelves, machines, crates, looms, trees,
    shut doors. A table, a brazier, a trough, a lectern or a set of bars it goes
@@ -1169,8 +1172,8 @@ var BOSSES=[
  {role:'w2',g:'W',n:'the Warden Held Under',c:'#6E9280',hp:135,at:19,df:8,xp:190,grabs:1},
  {role:'w3',g:'W',n:'the Warden of the Noose',c:'#B04A44',hp:190,at:24,df:10,xp:280,bleed:1},
  {role:'herald',g:'H',n:'Herald',c:'#6E9280',hp:250,at:27,df:12,xp:400,breaks:1},
- {role:'herald2',g:'H',n:'Herald',c:'#6E9280',hp:300,at:30,df:14,xp:460,breaks:1},
- {role:'hymn',g:'Y',n:'Hymn',c:'#EDE6DA',hp:260,at:26,df:11,xp:460,ranged:1,holds:1}
+ {role:'herald2',g:'H',n:'Herald',c:'#6E9280',hp:340,at:30,df:14,xp:520,breaks:1},
+ {role:'hymn',g:'Y',n:'Hymn',c:'#EDE6DA',hp:310,at:27,df:11,xp:520,ranged:1,holds:1}
 ];
 
 /* ═══════════════ traps ═══════════════
@@ -1213,22 +1216,22 @@ var TRAP_COLORS=['#B04A44','#C89A50','#6E9280','#8B7BC8','#4E8C9E','#C46A8A','#9
          the colour of its make instead, because that is the thing you want
          to read first, and its mark already says what it is. */
 var KIND={
-  weapon:{n:'weapon', g:')', c:'#C3BCAD', gear:1, d:'something to swing — the mark says which kind: ) sword  † knife  Ŧ club or hammer  ¬ axe  ¦ spear  ſ staff  } bow'},
+  weapon:{n:'weapon', g:')', c:'#C3BCAD', gear:1, d:'something to swing — the mark says which kind: ) sword  ¡ knife  Ŧ club or hammer  ¬ axe  ¦ spear  ſ staff  } bow'},
   armor: {n:'armour', g:'[', c:'#9BAAB8', gear:1, d:'something to wear'},
   unique:{n:'named',  g:'♦', c:'#E0B24A', gear:1, d:'a thing with a name of its own'},
   potion:{n:'potion', g:'!', c:'#B84A44', d:'a flask — drink it and find out'},
   scroll:{n:'scroll', g:'?', c:'#9B86D8', d:'one reading, then it is ash'},
   book:  {n:'book',   g:'≣', c:'#5D93C8', d:'a working you can read again'},
   ring:  {n:'ring',   g:'=', c:'#CE7BAE', d:'worn, and not always willingly'},
-  food:  {n:'food',   g:'♣', c:'#83A855', d:'eat it'},
+  food:  {n:'food',   g:'\u2663\uFE0E', c:'#83A855', d:'eat it'},
   drink: {n:'drink',  g:'¤', c:'#47A69C', d:'drink it'},
   kit:   {n:'kit',    g:'⌥', c:'#C2794A', d:'a tool — picks, trip-stones, darts, bandage, stone'},
-  relic: {n:'relic',  g:'∆', c:'#C4A878', d:'worth more on an altar than in a pocket'},
+  relic: {n:'relic',  g:'†', c:'#C4A878', d:'worth more on an altar than in a pocket'},
   gold:  {n:'gold',   g:'*', c:'#E3C25C', d:'coin'},
   ammo:  {n:'arrows', g:'↑', c:'#9A9184', d:'for the bow'},
   bag:   {n:'bag',    g:'∩', c:'#7D5F3E', d:'carries more than your hands'},
   chest: {n:'chest',  g:'▨', c:'#9A6B38', d:'locked, until it is not'},
-  cache: {n:'strongbox',g:'⌂', c:'#8A94A0', d:'bolted down and shared — anything left in it is there for whoever comes next, you or anyone else'},
+  cache: {n:'strongbox',g:'\u25A3', c:'#E0B24A', d:'bolted down and shared \u2014 \u25A3 gold has something in it, \u25A1 grey is empty. What anyone takes out is gone for everyone'},
   bones: {n:'remains',g:'☗', c:'#D2C8AE', d:'someone who came down before you'},
   page:  {n:'page',   g:'§', c:'#EDE6DA', d:'a scrap of the story'},
   wand:  {n:'wand',   g:'⍠', c:'#6E5FA8', d:'a working wound into a stick — charges, not focus'},
@@ -2774,12 +2777,12 @@ var CLASSES=[
  hand:['knife','dart','blade'],poor:['heavy','axe','reach'],
  t:'Two knives, quick hands, and the sense to use them on things that have not seen you yet.',
  lit:60,hp:46,atk:7,def:4,sight:8,foc:11,ammo:14,gold:90,god:'count',w:'a pair of knives',ar:'cloth wrap',
- a1:{n:'Vanish',c:5,t:'everything loses you for four turns'},
+ a1:{n:'Vanish',c:6,t:'everything loses you for three turns'},
  a2:{n:'Cheap Shot',c:3,t:'grit in the eyes, and the knife where it cannot see'},
  branches:['Shadow','Knife','Thief'],
  skills:[
   {n:'Backstabber',br:0,lv:1,t:'Strikes on the unaware do 3.2\u00d7 instead of 2.2\u00d7.',ap:function(){P.sk.back=3.2;}},
-  {n:'Second Shadow',br:0,lv:3,req:'Backstabber',t:'Vanish lasts ten turns and heals a tenth of your health (at least 10).',ap:function(){P.sk.vanish=10;}},
+  {n:'Second Shadow',br:0,lv:3,req:'Backstabber',t:'Vanish lasts eight turns and heals a tenth of your health (at least 10).',ap:function(){P.sk.vanish=8;}},
   {n:'Slip Away',br:0,lv:5,req:'Second Shadow',t:'One blow in five that would land on you finds nothing there.',ap:function(){P.sk.dodge=(P.sk.dodge||0)+0.2;}},
   {n:'Assassin',br:0,lv:8,req:'Slip Away',t:'Kill something that had not seen you, and everything within six paces loses you for three turns.',ap:function(){P.sk.assassin=1;}},
   {n:'Knife Work',br:1,lv:1,t:'+10% chance of a critical hit.',ap:function(){P.sk.crit=(P.sk.crit||0)+0.10;}},
@@ -2907,17 +2910,26 @@ function chaosShift(toId){
   P.cls=nf.id;P.cl=chaosCl(nf.id);
   P.forms=(P.forms||0)+1;
   if(P.sk.easyChange){var h=Math.round(P.maxHp*0.25);P.hp=Math.min(P.maxHp,P.hp+h);P.foc=Math.min(P.focMax,P.foc+3);}
-  say('The stair takes who you were. You come off it '+art(nf.n)+nf.n+' \u2014 '+nf.a1.n+' and '+nf.a2.n+' are yours this floor; taught: '+(wkList(nf.hand)||'nothing')+'.','deep');
+  say('The stair takes who you were. You come off it '+art(nf.n)+nf.n+(P.chaosFl&&Object.keys(P.chaosFl).length>1?' (this floor always makes you '+art(nf.n)+nf.n+')':'')+' \u2014 '+nf.a1.n+' and '+nf.a2.n+' are yours this floor; taught: '+(wkList(nf.hand)||'nothing')+'.','deep');
   paint();
 }
-function chaosArrive(){
+/* v0.30: every floor has its own shape. The first time you reach a floor it is
+   rolled (or chosen); from then on, up the stair or down, that floor makes you
+   the same class every time. */
+function chaosArrive(d){
+  P.chaosFl=P.chaosFl||{};
+  d=d||depth;
+  var fixed=P.chaosFl[d];
+  if(fixed){if(fixed!==P.cls)chaosShift(fixed);else say('You come off the stair as '+art(P.cl.formOf?P.cl.formOf.n:P.cl.n)+(P.cl.formOf?P.cl.formOf.n:P.cl.n)+' again \u2014 this floor keeps you that way.','dim');return;}
   if(P.sk.chooseShape){
     var pool=shuffle(chaosForms().filter(function(c){return c.id!==P.cls;})).slice(0,3);
     modal({title:'What do you become?',flavor:'The stair asks. Choose the shape you come off it in.',narrow:1,
-      cards:pool.map(function(c){return {t:c.n,s:c.tag+' \u00b7 '+c.a1.n+' / '+c.a2.n,go:function(){closeUI();chaosShift(c.id);}};}),noClose:1});
+      cards:pool.map(function(c){return {t:c.n,s:c.tag+' \u00b7 '+c.a1.n+' / '+c.a2.n,go:function(){closeUI();P.chaosFl[d]=c.id;chaosShift(c.id);}};}),noClose:1});
     return;
   }
-  chaosShift();
+  var pool2=chaosForms().filter(function(c){return c.id!==P.cls;});
+  var pick=pool2[rnd(pool2.length)].id;
+  P.chaosFl[d]=pick;chaosShift(pick);
 }
 /* The third card at every level, drawn from here. These are deliberately
    small and deliberately close in value: two defence against two attack
@@ -3935,7 +3947,7 @@ function itemName(rec){
       ?'a book of '+SPELLS[rec.i].n
       :(bLook[rec.i]||'a working')+' book, unread';
     case 'relic':return OFFERINGS[rec.i].n;
-    case 'cache':return 'a strongbox, bolted down';
+    case 'cache':{var bh=boxHeld(rec);return 'a strongbox, bolted down'+(bh>0?' \u2014 '+bh+' thing'+(bh===1?'':'s')+' in it':(bh===0?' \u2014 empty':''));}
     case 'chest':{
       if(rec.opened){var nb=(rec.box||[]).length;
         return 'a lockbox'+(rec.label?' \u201c'+rec.label+'\u201d':'')+', '+(nb?nb+' inside':'empty');}
@@ -3964,6 +3976,7 @@ function kindOf(rec){return KIND[itemKind(rec)];}
 function kindWord(rec){var K=kindOf(rec);return K?K.n:'';}
 function itemColor(rec){
   if(!rec)return '#EDE6DA';
+  if(rec.t==='cache')return boxHeld(rec)>0?'#E0B24A':'#6A707A';
   /* gear is written in the colour of its make — the mark already says weapon */
   if(rec.t==='unique')return RARITY[UNIQUES[rec.i].r].c;
   if(rec.t==='weapon'||rec.t==='armor')return RARITY[rec.r||0].c;
@@ -3975,8 +3988,9 @@ function itemColor(rec){
 var WK_NAME={blade:'swords',knife:'knives',heavy:'clubs and hammers',axe:'axes',reach:'spears',staff:'staves',bow:'bows',dart:'darts'};
 var WK_ONE={blade:'sword',knife:'knife',heavy:'club or hammer',axe:'axe',reach:'spear',staff:'staff',bow:'bow',dart:'dart'};
 function wkList(a){return (a||[]).map(function(k){return WK_NAME[k]||k;}).join(', ');}
-var WEP_GLYPH={blade:')',knife:'†',heavy:'Ŧ',axe:'¬',reach:'¦',staff:'ſ',bow:'}'};
+var WEP_GLYPH={blade:')',knife:'¡',heavy:'Ŧ',axe:'¬',reach:'¦',staff:'ſ',bow:'}'};
 function itemGlyph(rec){
+  if(rec&&rec.t==='cache')return boxHeld(rec)>0?'\u25A3':'\u25A1';
   if(rec&&rec.t==='weapon'&&WEAPONS[rec.i]&&WEP_GLYPH[WEAPONS[rec.i].k])return WEP_GLYPH[WEAPONS[rec.i].k];
   if(rec&&rec.t==='supply'&&SUPPLY[rec.i]&&SUPPLY[rec.i].dart)return '›';
   var K=kindOf(rec);return K?K.g:'*';}
@@ -4261,12 +4275,12 @@ function genFinal(d){
   brandSpot(60,22,4,d);
   /* the two of them, together, at the back */
   var put=function(bi,x,y,sigs){var B=BOSSES[bi];
-    mons.push({mi:-1,bi:bi,x:x,y:y,hp:Math.round(B.hp*1.6),maxHp:Math.round(B.hp*1.6),
-      atk:Math.round(B.at*1.12),def:B.df+2,xp:B.xp,awake:0,boss:1,guard:{x:x,y:y},fin:1,sigs:sigs,cid:'fin'+bi});};
+    mons.push({mi:-1,bi:bi,x:x,y:y,hp:Math.round(B.hp*2.1),maxHp:Math.round(B.hp*2.1),
+      atk:Math.round(B.at*1.18),def:B.df+3,xp:B.xp,awake:0,boss:1,guard:{x:x,y:y},fin:1,sigs:sigs,cid:'fin'+bi});};
   /* Herald shapes: walls, the floor itself, a coat of stone for his brother.
      Hymn sings: he holds you, he makes you unable to raise a hand to him,
      he takes your words, and he sings copies of the two of them into the room. */
-  put(4,64,20,['barrier','brother','pull','shield']);put(5,64,24,['song','charm','illusion','silence']);
+  put(4,64,20,['barrier','brother','pull','shield','quake','remake','charge']);put(5,64,24,['song','charm','illusion','silence','dirge','requiem','blink']);
   /* the strongest named things left keep the gallery */
   /* whichever named ones are left keep the gallery — none of them a second time */
   var el=unmetMinis(LAST).sort(function(a,b){return b.d-a.d;}).slice(0,4);
@@ -4970,9 +4984,54 @@ function genLevel(d){
   peopleFloor(d);
   floorExtras26(d);
   floorExtras27(d);
+  try{floorExtras30(d);}catch(e){}
 }
 /* v0.27.1: people with something to ask, a sealed vault, and whatever an
    errand or a vault key needs put down on this floor */
+/* ═══ v0.30 — the ground: fouled water, causeways and crusted paths ═══ */
+function isWetT(t){return t===T_DEEP||t===T_SWAMP||t===T_FOUL||t===T_GORE;}
+function okEnd(t){return t===T_FLOOR||t===T_WATER||t===T_BLOOD||t===T_MOSS||t===T_LITF||t===T_OPEN||t===T_BRIDGE||t===T_CRUST;}
+function crossings(test,lay,maxN,maxLen){
+  var runs=[];
+  for(var y=2;y<MAP_H-2;y++)for(var x=2;x<MAP_W-2;x++){
+    [[1,0],[0,1]].forEach(function(v){
+      if(!okEnd(map[y][x]))return;
+      var k=1;while(k<=maxLen&&test(map[y+v[1]*k]&&map[y+v[1]*k][x+v[0]*k]))k++;
+      if(k<3||k>maxLen)return;
+      var ex=x+v[0]*k,ey=y+v[1]*k;
+      if(!map[ey]||!okEnd(map[ey][ex]))return;
+      runs.push({x:x,y:y,v:v,n:k-1});
+    });
+  }
+  runs=shuffle(runs);var made=0,used={};
+  for(var i=0;i<runs.length&&made<maxN;i++){var R=runs[i],clash=false;
+    for(var j=1;j<=R.n;j++){var kx=R.x+R.v[0]*j,ky=R.y+R.v[1]*j;if(used[kx+','+ky]||stairAt(kx,ky)){clash=true;break;}}
+    if(clash)continue;
+    for(var j2=1;j2<=R.n;j2++){var qx=R.x+R.v[0]*j2,qy=R.y+R.v[1]*j2;lay(qx,qy);used[qx+','+qy]=1;
+      for(var a=-2;a<=2;a++)for(var b=-2;b<=2;b++)used[(qx+a)+','+(qy+b)]=1;}
+    made++;
+  }
+  return made;
+}
+function floorExtras30(d){
+  if(d>=LAST||!P)return;
+  var el=floorEl();
+  if(el==='forest'){
+    /* a part of the black water has gone bad */
+    for(var y=1;y<MAP_H-1;y++)for(var x=1;x<MAP_W-1;x++){
+      var t=map[y][x];
+      if((t===T_SWAMP&&hashT(x,y)%3===0)||(t===T_WATER&&hashT(x,y)%7===0))map[y][x]=T_FOUL;}
+  }
+  if(el==='water'||el==='forest'||el==='blood'){
+    crossings(function(t){return isWetT(t);},function(x,y){map[y][x]=T_BRIDGE;},2+rnd(3),9);
+  }
+  if(el==='fire'){
+    FL.thick=FL.thick||{};
+    crossings(function(t){return t===T_LAVA;},function(x,y){map[y][x]=T_CRUST;FL.thick[x+','+y]=1;},3+rnd(3),9);
+    /* and some of what is already crust has had time to thicken */
+    for(var y2=1;y2<MAP_H-1;y2++)for(var x2=1;x2<MAP_W-1;x2++)if(map[y2][x2]===T_CRUST&&hashT(x2,y2)%3===0)FL.thick[x2+','+y2]=1;
+  }
+}
 function floorExtras27(d){
   if(!P)return;
   npcs.forEach(function(n){if(n.found===undefined)n.found=0;if(JOB_ROLES[n.role]&&n.offer===undefined)n.offer=chance(55)?1:0;});
@@ -6775,11 +6834,26 @@ function boxMigrate(){
     });
   });
 }
+/* v0.30: a living box. There are BOX_POOL shared strongboxes, numbered, and
+   each one bolted to a floor is one of them drawn at random — so two players
+   on the same floor find different boxes, and when anyone empties box 7 it is
+   empty for everyone who has it, even in the middle of a run. */
+var BOX_POOL=30;
+function boxNoFor(d){
+  if(!boxShared()||BOXF===null)return d;              /* this browser's own boxes stay by floor */
+  P.boxUsed=P.boxUsed||[];
+  var free=[];for(var i=1;i<=BOX_POOL;i++)if(P.boxUsed.indexOf(i)<0)free.push(i);
+  if(!free.length)free=[1+rnd(BOX_POOL)];
+  var full=free.filter(function(n){return (BOXF[n]||0)>0;});
+  var n=(full.length&&chance(65))?full[rnd(full.length)]:free[rnd(free.length)];
+  P.boxUsed.push(n);
+  return n;
+}
 function placeCache(d){
-  /* Not every floor has one. Every fifth does, and so does any floor where
-     anybody left something — the stores are always there to be found. */
-  var stocked=boxCount(d)>0;
-  if(!stocked&&d%5!==0&&!chance(10))return;
+  var shared=boxShared()&&BOXF!==null;
+  /* Not every floor has one. Every fifth does, and about one floor in four more. */
+  var stocked=!shared&&boxCount(d)>0;
+  if(!stocked&&d%5!==0&&!chance(shared?28:10))return;
   /* bolted down beside a stairwell, so it is never a hunt to find your own
      stores: a few paces from the way up, or the way down */
   var q=null,sts=shuffle(ups.concat(downs));
@@ -6795,7 +6869,13 @@ function placeCache(d){
   }
   if(!q)q=spot(0);
   if(!q)return;
-  loot.push({t:'cache',x:q.x,y:q.y,d:d});
+  loot.push({t:'cache',x:q.x,y:q.y,d:boxNoFor(d),fl:d});
+}
+/* how many things are in a box, as far as anybody here knows (-1: not known) */
+function boxHeld(c){
+  if(!c)return -1;
+  if(boxShared()&&BOXF!==null)return (BOXF[c.d]||0)+cacheFor(c.d).length;
+  return cacheFor(c.d).length;
 }
 
 /* ═══════════════ level persistence ═══════════════ */
@@ -7030,8 +7110,9 @@ function landingAt(list,idx){
   return list[Math.min(idx,list.length-1)];
 }
 function enterLevel(d,how,idx){
+  try{if(P&&depth)refreshBoxes();}catch(e){}
   var fromD=depth,r=enterLevel0(d,how,idx);
-  try{if(P&&P.chaos&&fromD&&d>fromD&&!over)chaosArrive();}catch(e){}
+  try{if(P&&P.chaos&&fromD&&d!==fromD&&!over)chaosArrive(d);}catch(e){}
   return r;
 }
 function enterLevel0(d,how,idx){
@@ -8682,7 +8763,7 @@ function ability(slot){
       aiming={k:'volley',fp:cost};say('Volley \u2014 one arrow, through three squares. Pick a direction (the three squares out from you) or click a square (it and the two behind it).','warn');return 'aim';
     case 'lamplighter1':aiming={k:'ember',fp:cost};say('Emberbolt — which way?','warn');return 'aim';
     case 'lamplighter2':P.ward+=24+(P.sk.ward||0);say('A ward settles over you.','good');break;
-    case 'cutpurse1':{var n=P.sk.vanish?Math.min(P.sk.vanish,10):4;
+    case 'cutpurse1':{var n=P.sk.vanish?Math.min(P.sk.vanish,8):3;
       mons.forEach(function(m){m.awake=0;m.lost=n;});
       if(P.sk.vanish)P.hp=Math.min(P.maxHp,P.hp+Math.max(10,Math.round(P.maxHp*0.1)));
       say('You step out of the light. Everything loses you.','deep');break;}
@@ -10073,6 +10154,7 @@ function tileName(t){
   m[T_CRUMB]='Floor that is coming apart. It may not hold you.';
   m[T_BLOOD]='Blood, dried into the stone. A lot of it.';
   m[T_SWAMP]='Standing mud, knee deep.';
+  m[T_FOUL]='Fouled water, green at the edges. It will poison you if you wade it.';
   m[T_GROWTH]='Something growing down from the ceiling, thick as rope. You can push through it; you cannot see through it.';
   m[T_TREE]='A trunk come through the ceiling and rooted in the floor. You can squeeze past it, but you cannot see past it.';
   var bkS=(typeof depth==='number'&&depth>0)?bookIdx(depth):0;
@@ -10200,6 +10282,7 @@ function mergeGold(){
 }
 function endTurn(){
   try{mergeGold();}catch(e){}
+  try{autoTick();}catch(e){}
   if(P){if(P.stanceT>0)P.stanceT--;if(P.riposte>0)P.riposte--;}
   if(ui||over)return paint();
   if(P.sk.wardMind&&P.ward>0){P.held=0;P.muddle=0;P.blind=0;}
@@ -11164,8 +11247,9 @@ function announce(fresh,how){
     if(downs.length>1)say('This floor goes down in '+(downs.length===2?'two':'three')+' places.','deep');
   }
   if(fresh){
-    var held=boxCount(depth);
+    var held=loot.some(function(l){return l.t==='cache'&&boxHeld(l)>0;});
     if(held)say('There is a strongbox on this floor, and there is something in it.','good');
+    else if(loot.some(function(l){return l.t==='cache';}))say('There is a strongbox on this floor. Nobody has left anything in it.','dim');
   }
   if(depth%5===0)say('The mark is burned into the floor here.','deep');
   if(depth===LAST){
@@ -11284,6 +11368,21 @@ function boxStow(c,it,undo){
 }
 function sharedBox(c,list){
   var cards=[];
+  var n0=list.length+cacheFor(c.d).length;
+  cards.push({head:n0?'In the box \u2014 '+n0+' thing'+(n0===1?'':'s')+' \u00b7 tap one to take it':'In the box \u2014 nothing. It is empty.'});
+  if(list.length>1)cards.push({t:'Take everything.',s:'as much as your pack will hold',go:function(){
+    if(BOX_BUSY)return;BOX_BUSY=1;var rows=list.slice(),got=0,lost=0;
+    var next=function(){
+      var row=rows.shift();
+      if(!row||(row.it&&row.it.t!=='gold'&&P.carry.length>=packMax())){
+        BOX_BUSY=0;say(got?'You take '+got+' thing'+(got===1?'':'s')+' out of the strongbox.'+(rows.length?' Your pack is full.':''):'Nothing came out.','find');
+        if(lost)say(lost+' of them had already been taken by somebody else.','warn');
+        paint();openCache(c);return;}
+      boxCall('boxTake',[c.d,row.id],function(r){
+        if(r&&r.ok&&r.it){var g=r.it;delete g.x;delete g.y;if(g.t==='gold')P.gold+=g.amt||0;else P.carry.push(g);got++;
+          if(BOXF)BOXF[c.d]=Math.max(0,(BOXF[c.d]||1)-1);}else lost++;
+        next();});
+    };next();}});
   /* anything still in this browser's own box from before comes out the same way */
   cacheFor(c.d).forEach(function(it){
     cards.push({t:'take \u00b7 '+(it.t==='gold'?it.amt+' gold':itemName(it)),s:'yours, from before the boxes were shared',it:it,go:function(){
@@ -11311,12 +11410,13 @@ function sharedBox(c,list){
       });
     }});
   });
+  cards.push({head:'Your pack \u2014 '+P.carry.length+' of '+packMax()+' \u00b7 tap one to put it in'});
   [['wep','wielding'],['off','at hand'],['arm','wearing'],['ring','on your hand'],['bag','over your shoulder']]
     .forEach(function(sl){
       var it=P[sl[0]];
       if(!it)return;
       if(it.cursed&&!curseMet(it))return;
-      cards.push({t:'stow \u00b7 '+itemName(it),s:sl[1],it:it,go:function(){
+      cards.push({t:'put in \u00b7 '+itemName(it),s:sl[1],it:it,go:function(){
         if(BOX_BUSY||P[sl[0]]!==it)return;
         if(sl[0]==='ring'){var offC=ringEffect(it.i);if(offC.un)offC.un();}
         P[sl[0]]=null;
@@ -11331,24 +11431,22 @@ function sharedBox(c,list){
     });
   P.carry.forEach(function(it){
     if(it.t==='bones'||it.t==='cache')return;
-    cards.push({t:'stow \u00b7 '+itemName(it),s:describeItem(it)||'',it:it,go:function(){
+    cards.push({t:'put in \u00b7 '+itemName(it),s:describeItem(it)||'',it:it,go:function(){
       if(BOX_BUSY)return;
       var at=P.carry.indexOf(it);if(at<0)return;
       P.carry.splice(at,1);
       boxStow(c,it,function(){P.carry.splice(Math.min(at,P.carry.length),0,it);});
     }});
   });
-  if(P.gold>0)cards.push({t:'stow \u00b7 all your gold',s:P.gold+' gold',it:{t:'gold'},go:function(){
+  if(P.gold>0)cards.push({t:'put in \u00b7 all your gold',s:P.gold+' gold',it:{t:'gold'},go:function(){
     if(BOX_BUSY)return;
     var g=P.gold;P.gold=0;
     boxStow(c,{t:'gold',amt:g},function(){P.gold+=g;});
   }});
   cards.push({t:'Close the lid.',s:'',go:function(){BOX_SEEN++;closeUI();paint();}});
   var n=list.length+cacheFor(c.d).length;
-  modal({title:'A strongbox, bolted down',
-    flavor:'Floor '+c.d+'. It holds '+(n?n+' thing'+(n===1?'':'s'):'nothing')+
-      '. This box is shared: whatever anybody leaves in it is here for the next one down the stair \u2014 you, another of your delvers, or someone else entirely.'+
-      '\n\nYour pack: '+P.carry.length+' of '+packMax()+'.',
+  modal({title:'Strongbox no. '+c.d+' \u00b7 '+(n?n+' inside':'empty'),
+    flavor:'Shared and alive: this same box turns up for other people on other floors. Whatever you leave is there for whoever opens it next \u2014 and whatever anybody takes out is gone for everyone.',
     cards:cards,narrow:1});
   $('veilFlavor').style.whiteSpace='pre-line';
 }
@@ -12418,7 +12516,7 @@ function svcKnow(n,k){
       say('"There is nothing on this floor that asks questions. Count yourself lucky."','voice');return;}
     case 'below':{var nd=depth+1;if(nd>LAST){say('"There is no below. This is it."','voice');return;}
       var bk=BOOKS[bookIdx(nd)];
-      say(who+' tells you about the next floor down: '+(bk?bk.n:'more of the same')+(nd%5===0?', and the mark is burned into the floor there':'')+'. '+(boxCount(nd)?'There is a strongbox there with something in it.':'')+'','voice');return;}
+      say(who+' tells you about the next floor down: '+(bk?bk.n:'more of the same')+(nd%5===0?', and the mark is burned into the floor there':'')+'.','voice');return;}
   }
 }
 function topicsLeftSvc(n){var Sv=SERVICES[n.role];if(!Sv)return false;n.svc=n.svc||{};
@@ -14103,7 +14201,7 @@ function drawInv(){
     var row=el('div','it'+(sorting&&sortPick===i?' picked':'')+(discarding?' dropping':''));
     row.style.borderLeftColor=K?K.c:'#3A352E';
     row.appendChild(el('span','num',i<9?String(i+1):'·'));
-    var g=el('span','gl',K?K.g:'*');g.style.color=K?K.c:'#EDE6DA';row.appendChild(g);
+    var g=el('span','gl',itemGlyph(c));g.style.color=K?K.c:'#EDE6DA';row.appendChild(g);
     var n=el('span','nm',packName(c));n.style.color=itemColor(c);row.appendChild(n);
     var st=rowStat(c);if(st)row.appendChild(el('span','rs',st));
     var verb=equipVerb(c);if(verb)row.appendChild(el('span','vb',verb));
@@ -14203,6 +14301,7 @@ function invScreen(){
       card.style.borderLeftColor=K?K.c:'#3A352E';
       var top=el('div','icTop');
       top.appendChild(el('span','num',i<9?String(i+1):'·'));
+      var ig=el('span','gl',itemGlyph(c));ig.style.color=K?K.c:'#EDE6DA';ig.style.marginRight='6px';top.appendChild(ig);
       var nm=el('span','icName',cap(itemName(c)));nm.style.color=itemColor(c);top.appendChild(nm);
       var st=rowStat(c);if(st)top.appendChild(el('span','rs',st));
       card.appendChild(top);
@@ -14354,7 +14453,7 @@ GLYPH[T_LOOM]='Ұ';GLYPH[T_TROUGH]='⊔';
 GLYPH[T_LAVA]='♨';GLYPH[T_BLOOD]='∴';GLYPH[T_SWAMP]='≋';
 GLYPH[T_GROWTH]='⍫';GLYPH[T_TREE]='⋏';GLYPH[T_SMOKE]='░';GLYPH[T_LECTERN]='¶';GLYPH[T_ASCEND]='∩';
 GLYPH[T_DEEP]='≈';GLYPH[T_CRUST]='∵';GLYPH[T_LITF]='◇';GLYPH[T_WEB]='⋇';GLYPH[T_GORE]='≈';GLYPH[T_REEDS]='⌇';
-GLYPH[T_BRAMBLE]='※';GLYPH[T_BRIDGE]='═';GLYPH[T_CRUMB]='⁘';
+GLYPH[T_BRAMBLE]='※';GLYPH[T_BRIDGE]='═';GLYPH[T_CRUMB]='⁘';GLYPH[T_FOUL]='≋';
 
 /* furniture keeps a hint of its own material while still taking the floor's palette */
 var TINT={};
@@ -14368,7 +14467,7 @@ TINT[T_DOOR]='#9A7A52';TINT[T_OPEN]='#7E6A4C';TINT[T_LOCKED]='#B8A06A';TINT[T_WA
 TINT[T_LAVA]='#E0622E';TINT[T_BLOOD]='#8E3A38';TINT[T_SWAMP]='#5C6E4A';
 TINT[T_GROWTH]='#6E8C44';TINT[T_TREE]='#6A5A3E';TINT[T_SMOKE]='#8C8C96';TINT[T_LECTERN]='#C8B8FF';TINT[T_ASCEND]='#F0E0B0';
 TINT[T_DEEP]='#4E8AA8';TINT[T_CRUST]='#A04A2A';TINT[T_LITF]='#E0C060';TINT[T_WEB]='#D8D0C0';TINT[T_GORE]='#A0303A';
-TINT[T_REEDS]='#7E9A4E';TINT[T_BRAMBLE]='#8A6E3E';TINT[T_BRIDGE]='#8A6A48';TINT[T_CRUMB]='#7A7480';
+TINT[T_FOUL]='#9AC040';TINT[T_REEDS]='#7E9A4E';TINT[T_BRAMBLE]='#8A6E3E';TINT[T_BRIDGE]='#8A6A48';TINT[T_CRUMB]='#7A7480';
 
 /* ═══════════════ the map book ═══════════════
 
@@ -14527,9 +14626,8 @@ function drawFloorSheet(cv,d){
   (F.loot||[]).forEach(function(l){
     if(l.t!=='cache')return;
     if(!F.seen[l.y]||!F.seen[l.y][l.x])return;
-    var K=KIND.cache;
-    c.fillStyle=K.c;
-    if(ts>=6)c.fillText(K.g,ox+l.x*ts+ts/2,oy+l.y*ts+ts/2);
+    c.fillStyle=itemColor(l);
+    if(ts>=6)c.fillText(itemGlyph(l),ox+l.x*ts+ts/2,oy+l.y*ts+ts/2);
     else c.fillRect(ox+l.x*ts+1,oy+l.y*ts+1,ts-2,ts-2);
   });
   /* and so are the people, who do not wander far */
@@ -15144,6 +15242,7 @@ function modal(o){
   box.hidden=!o.cards;
   box.className='cards'+(o.narrow?' narrow':'');
   (o.cards||[]).forEach(function(c){
+    if(c.head){var hd=document.createElement('div');hd.className='cardHead';hd.textContent=c.head;box.appendChild(hd);return;}
     var btn=document.createElement('button');btn.className='card'+(c.dim?' dim':'')+(c.it?' itemCard':'');
     var t=document.createElement('b');
     /* a thing for sale or in a box wears its mark and its colour, the same as on the floor and in the pack */
@@ -15400,8 +15499,9 @@ function setCharName(n){
   if(n)setWho(n);            /* and it becomes your default on the board too */
   return n;
 }
-function doSave(i){
+function doSave(i,quiet){
   if(!charName()){
+    if(quiet)return false;
     say('Name them first. A save with no name on it is a slot you will not '+
         'recognise later.','warn');
     return false;
@@ -15428,7 +15528,11 @@ function doSave(i){
      save it held a moment ago — a failed save must never cost you the one you
      already had. */
   var hadMeta=load(slotKey(i)+'.meta',null);
-  var ok=store(slotKey(i)+'.meta',meta)&&store(slotKey(i),state);
+  /* the save is turned into text once, and that one string goes to this
+     browser and to the keep both — it is the slow part */
+  var json='';try{json=JSON.stringify(state);}catch(e){}
+  var ok=!!json&&store(slotKey(i)+'.meta',meta);
+  if(ok){try{localStorage.setItem(slotKey(i),json);}catch(e){ok=false;}}
   if(!ok){
     if(hadMeta)store(slotKey(i)+'.meta',hadMeta);
     else try{localStorage.removeItem(slotKey(i)+'.meta');}catch(e){}
@@ -15436,7 +15540,10 @@ function doSave(i){
   // re-enter so the live level objects are the ones we just packed
   unpackLevel(levels[depth]);
   if(ok){
-    say('Saved to slot '+(i+1)+' as '+charName()+'.','good');
+    if(quiet)say('Autosaved to slot '+(i+1)+'.','dim');
+    else say('Saved to slot '+(i+1)+' as '+charName()+'.','good');
+  } else if(quiet){
+    say('The autosave would not fit in this browser'+(hosted()?' \u2014 it goes to the keep only.':'.'),'warn');
   } else if(hosted()){
     say('This browser has no room left for it, so it goes to the keep only.','warn');
   } else {
@@ -15445,8 +15552,36 @@ function doSave(i){
   }
   /* and, where something is hosting one, a copy that outlives this browser —
      every save, whether or not this browser had room for it */
-  hostSave(i,meta,state);
+  hostSave(i,meta,state,json,quiet);
+  if(!quiet)P.autoN=0;
   return ok||hosted();
+}
+/* ═══════════════ v0.30 — the autosave ═══════════════
+   Every fifty things you do (a rest is one thing, however long you sleep),
+   the run is saved over its own slot — here and in the keep. A save made
+   before a fight stops being a way back once the fight has gone on a while.
+   It waits for a quiet moment: never in the middle of a turn, never with a
+   window open, and the keep only gets a new copy when the last one is home. */
+var AUTO_EVERY=50,AUTO_BUSY=0;
+function autoSlot(){
+  if(!P)return -1;
+  for(var i=0;i<SLOTS;i++){var m=saveMeta(i);if(m&&m.runId===P.runId)return i;}
+  for(var j=0;j<SLOTS;j++)if(!saveMeta(j))return j;
+  return -1;
+}
+function autoTick(){
+  if(!P||over)return;
+  P.autoN=(P.autoN||0)+1;
+  if(P.autoN<AUTO_EVERY||AUTO_BUSY)return;
+  AUTO_BUSY=1;
+  setTimeout(function(){
+    AUTO_BUSY=0;
+    if(!P||over||ui||aiming)return;            /* next action tries again */
+    var i=autoSlot();
+    if(i<0){if(!P.autoFullSaid){P.autoFullSaid=1;say('No free save slot for an autosave. Save this run into a slot (or clear one) and it will keep itself saved.','warn');}P.autoN=0;return;}
+    P.autoN=0;
+    try{doSave(i,1);}catch(e){}
+  },30);
 }
 /* ═══════════════ keeping a save off this machine ═══════════════
 
@@ -15465,20 +15600,25 @@ function doSave(i){
 function hosted(){
   return typeof window!=='undefined'&&typeof window.DELVE_SAVE==='function';
 }
-function hostSave(i,meta,state){
+var KEEP_BUSY=0;
+function hostSave(i,meta,state,json,quiet){
   try{
     if(!hosted())return;
+    if(quiet&&KEEP_BUSY)return;                 /* the last autosave is still on its way */
     /* filed under the player, not the character: you know your own name on
        any machine, and it finds every one of your runs at once */
     var pl=P.player||playerName();
     if(!pl){say('Saved here, but not to the keep \u2014 there is no player name '+
                 'on this run. Start a new delver to set one.','warn');return;}
     if(!P.player)P.player=pl;
-    say('Sending it to the keep\u2026','dim');
-    window.DELVE_SAVE(pl,i,meta,JSON.stringify(state),function(res){
-      P.lastKeep={ok:!!(res&&res.ok),when:Date.now(),err:res&&res.error?String(res.error):'',who:pl};
-      if(res&&res.ok)say('In the keep, under the player name "'+pl+'". Open the game anywhere, '+
-        'choose Load a save.','good');
+    if(!quiet)say('Sending it to the keep\u2026','dim');
+    KEEP_BUSY=1;
+    window.DELVE_SAVE(pl,i,meta,json||JSON.stringify(state),function(res){
+      KEEP_BUSY=0;
+      if(P)P.lastKeep={ok:!!(res&&res.ok),when:Date.now(),err:res&&res.error?String(res.error):'',who:pl};
+      if(res&&res.ok){if(!quiet)say('In the keep, under the player name "'+pl+'". Open the game anywhere, '+
+        'choose Load a save.','good');}
+      else if(quiet)say('The autosave did not reach the keep this time; the next one will try again.','dim');
       else if(res&&/permission/i.test(String(res.error||'')))
         say('The keep is running old code that still needs Google Drive, so this save is in this browser only. '+
           'Paste the latest Code.gs into Apps Script and publish a new version \u2014 the keep now lives in the sheet and needs no Drive access.','hit');
@@ -15591,6 +15731,7 @@ function doLoadState(s){
   }
   P.cl=CLASSES.filter(function(c){return c.id===P.cls&&!c.chaos;})[0];
   if(P.chaos)P.cl=chaosCl(P.cls);
+  if(P.chaos&&!P.chaosFl){P.chaosFl={};P.chaosFl[depth]=P.cls;}
   P.qd=QUESTS.filter(function(q){return q.id===P.quest;})[0];
   unpackLevel(levels[depth]);
   progressCompat();
@@ -16795,8 +16936,19 @@ function openSharedReplay(id){
 /* ═══════════════ versions ═══════════════
    What version this is, and what each one added. A delver remembers the
    version they were made on, so a run that started on an older build says so. */
-var GAME_VERSION='0.29';
+var GAME_VERSION='0.30';
 var VERSIONS=[
+ {v:'0.30',d:'14 Dec 2026',n:[
+  'Strongboxes are alive: there are thirty shared boxes, and each one bolted to a floor is one of them at random \u2014 so players find different boxes, and when anyone empties a box it is empty for everyone who has it, even mid-run. A gold \u25A3 box has something in it; a grey \u25A1 one is empty, and walking past tells you how many things are inside.',
+  'Opening a strongbox is laid out in two halves \u2014 what is in the box (tap to take, or Take everything) and your pack (tap to put in).',
+  'Vanish costs 6 FP and lasts 3 turns (8 with Second Shadow).',
+  'Relics are a cross (\u2020) again; knives are now \u00a1. The pack and the inventory show the same mark as the floor for everything, food included.',
+  'Forest floors: some of the water is fouled and poisons you when you wade it. Blood floors: standing blood can open you up (bleeding). Deep water is cold \u2014 it can hurt and slow you.',
+  'Causeways now cross the water, mud and blood in places, and fire floors have paths of thick crust (the darker ones) that hold three crossings.',
+  'Hymn and Herald: far more health, and more to do \u2014 Herald heaves the floor, charges and shapes his own wounds closed; Hymn sings a dirge that takes health and focus, a requiem that heals them both, and steps away when you close in.',
+  'Chaos: every floor keeps its own class. Whatever you became the first time you reached a floor, you are again every time you come back to it \u2014 up the stair or down.',
+  'Autosave: every 50 things you do (a rest counts once), the run is saved over its own slot, here and in the keep. It waits for a quiet moment and takes about as long as a blink.'
+ ]},
  {v:'0.29',d:'11 Dec 2026',n:[
   'Strongboxes are shared by everybody who plays: whatever anyone leaves in the box on a floor is there for the next player to reach that floor, on any device. Taking is first come, first served. (What was in this browser\u2019s own boxes goes up the first time the shared boxes answer.)',
   'Remains are shared too: when anybody dies, a little of what they carried stays on that floor for whoever reaches it next \u2014 and the game tells you so when you die.',
@@ -18007,7 +18159,8 @@ function mapTable(){
    [terrIcon(T_WATER),'water','slow going, and hard on iron'],
    [terrIcon(T_DEEP),'deep water (or deep blood, or mud)','slower still; you cannot shoot or work anything from in it, and things wait under it \u2014 x shows you what is moving'],
    [terrIcon(T_LAVA),'molten rock','it hurts to cross'],
-   [terrIcon(T_CRUST),'a crust over fire','it might take you once; never twice'],
+   [terrIcon(T_CRUST),'a crust over fire','it might take you once; never twice \u2014 the darker, thick crust holds three crossings'],
+   [terrIcon(T_FOUL),'fouled water','forest floors: wading it poisons you'],
    [terrIcon(T_BRIDGE),'a causeway','laid across fire or a drop'],
    [terrIcon(T_WEB),'web','it holds you a moment and whatever made it feels you in it; fire burns it away'],
    [terrIcon(T_REEDS),'reeds','walk through; nothing sees in or out, and things wait in them'],
@@ -18150,7 +18303,7 @@ var ABIL_HOW={
  hunter2:'one arrow, a full shot on everything in three squares: click a square to hit it and the two behind it, or pick a direction to hit the three squares out from you (needs a bow, uses one arrow)',
  lamplighter1:'a bolt of fire at a target: 15, +3 a level (+6 holding a staff)',
  lamplighter2:'a shield that soaks the next 24 damage',
- cutpurse1:'everything on the floor loses track of you for 4 turns (10 with Second Shadow)',
+ cutpurse1:'everything on the floor loses track of you for 3 turns (8 with Second Shadow)',
  cutpurse2:'blind one enemy beside you and strike it as if from behind (your backstab, \u00d72.2 or more), then it loses you for 2 turns',
  bellringer1:'hit everything next to you for 12, +2 a level, and stun it for 2 turns',
  bellringer2:'heal 22, +2 a level',
@@ -18414,7 +18567,7 @@ function begin(c,q){
   /* and their name is the name on the board from here on, so the next one you
      make offers it back rather than making you type it twice */
   if(P.who)setWho(P.who);
-  if(chaosStart){P.chaos=1;P.forms=1;}
+  if(chaosStart){P.chaos=1;P.forms=1;P.chaosFl={1:P.cls};}
 
   P.st={dmg:0,dis:0,loot:0,used:0,sold:0,ex:0,fl:{1:1}};
   var wi=WEAPONS.map(function(w){return w.n;}).indexOf(c.w);
@@ -18971,7 +19124,7 @@ var MEDIA={
  water: {deep:T_DEEP, shallow:T_WATER, block:0, bridge:T_BRIDGE, n:'water', hidesIn:[T_DEEP,T_WATER]},
  fire:  {deep:T_LAVA, shallow:T_CRUST, block:1, bridge:T_BRIDGE, n:'fire',  hidesIn:[T_LAVA]},
  blood: {deep:T_GORE, shallow:T_BLOOD, block:0, bridge:T_BRIDGE, n:'blood', hidesIn:[T_GORE,T_WEB]},
- forest:{deep:T_SWAMP,shallow:T_WATER, block:0, bridge:T_BRIDGE, n:'black water', hidesIn:[T_REEDS,T_SWAMP]},
+ forest:{deep:T_SWAMP,shallow:T_WATER, block:0, bridge:T_BRIDGE, n:'black water', hidesIn:[T_REEDS,T_SWAMP,T_FOUL]},
  sky:   {deep:T_PIT,  shallow:T_CRUMB, block:1, bridge:T_BRIDGE, n:'nothing', hidesIn:[T_PIT]}
 };
 var BOOK_EL=['fire','water','blood','forest','sky'];
@@ -19488,14 +19641,24 @@ function riseStep(){
 /* ── what the ground does to you, stepping onto it ── */
 function groundArrive(t){
   switch(t){
+    case T_FOUL:
+      soak();
+      if(!P.toldFoul){P.toldFoul=1;say('The water here is fouled. It gets into you through the skin.','warn');}
+      if(chance(60)){afflict('poison',8+Math.floor(depth/2));say('The fouled water gets into you. Poisoned.','hit');}
+      if(chance(50))moveMons();
+      break;
     case T_DEEP:
       soak();
+      /* v0.30: deep water is cold — a little damage and stiff legs, now and then */
+      if(chance(35)){var cd=2+Math.floor(depth/4);say('The cold of it goes into your bones. '+cd+'.','hit');P.slow=Math.max(P.slow||0,2);hurt(cd,'the cold');if(over)return 'gone';}
       if(P.burn>0){P.burn=0;say('The water puts you out.','good');}
       if(!P.toldDeep){P.toldDeep=1;say('Deep water, to the chest. Slow going, you cannot shoot or work anything from in it, and it is hard on iron.','warn');}
       if(chance(50))moveMons();
       break;
     case T_GORE:
       if(chance(50))moveMons();
+      /* v0.30: standing blood opens what it touches */
+      if(floorEl()==='blood'&&chance(40)){afflict('bleed',8+Math.floor(depth/3));say('Something in the blood finds every cut you have and opens it. Bleeding.','hit');}
       mons.forEach(function(m){if(Math.abs(m.x-P.x)+Math.abs(m.y-P.y)<=8&&!m.watcher)m.awake=1;});
       if(!P.toldGore){P.toldGore=1;say('Standing blood, to the shin. Everything on the floor that has a nose knows you are in it.','warn');}
       break;
@@ -19514,7 +19677,9 @@ function groundArrive(t){
       break;
     case T_CRUST:{
       var key=P.x+','+P.y;FL.crust=FL.crust||{};FL.crust[key]=(FL.crust[key]||0)+1;
-      if(FL.crust[key]>=2||chance(30)){map[P.y][P.x]=T_LAVA;
+      var thick=FL.thick&&FL.thick[key];
+      if(thick&&FL.crust[key]<4){if(FL.crust[key]===3)say('The thick crust is cracking now. Once more and it goes.','warn');break;}
+      if(FL.crust[key]>=2||(!thick&&chance(30))){map[P.y][P.x]=T_LAVA;
         var bd=8+depth;say('The crust breaks under you and your foot goes into fire. '+bd+'.','hit');
         afflict('burn',12);hurt(bd,'a broken crust');}
       else say('The crust creaks. It will not take you twice.','warn');
@@ -19595,7 +19760,7 @@ TERRAIN_FILL[T_DEEP]='#173E52';TERRAIN_FILL[T_WATER]='#1F3E46';TERRAIN_FILL[T_LA
 TERRAIN_FILL[T_CRUST]='#2E1A14';TERRAIN_FILL[T_GORE]='#3E0E12';TERRAIN_FILL[T_BLOOD]='#24100F';
 TERRAIN_FILL[T_SWAMP]='#1E2618';TERRAIN_FILL[T_PIT]='#050507';TERRAIN_FILL[T_BRIDGE]='#33281C';
 TERRAIN_FILL[T_LITF]='#3A321A';TERRAIN_FILL[T_REEDS]='#1A2414';TERRAIN_FILL[T_BRAMBLE]='#1E1A12';
-TERRAIN_FILL[T_CRUMB]='#1A1A1E';TERRAIN_FILL[T_WEB]='#1C1B1E';
+TERRAIN_FILL[T_CRUMB]='#1A1A1E';TERRAIN_FILL[T_WEB]='#1C1B1E';TERRAIN_FILL[T_FOUL]='#1E2A10';
 function terrainFill(t){return TERRAIN_FILL[t]||null;}
 /* returns true when it drew the square itself */
 function drawTerrain(g,t,vx,vy,on,mx,my,T){
@@ -19608,8 +19773,9 @@ function drawTerrain(g,t,vx,vy,on,mx,my,T){
   var a=on?1:0.55;
   g.save();g.globalAlpha=a*(g.globalAlpha||1);
   switch(t){
-    case T_DEEP:case T_WATER:case T_GORE:case T_SWAMP:{
-      var col=t===T_GORE?'#B03A44':(t===T_SWAMP?'#6E8050':(t===T_DEEP?'#5EA8C8':'#6E9AA4'));
+    case T_DEEP:case T_WATER:case T_GORE:case T_SWAMP:case T_FOUL:{
+      var col=t===T_GORE?'#B03A44':(t===T_SWAMP?'#6E8050':(t===T_FOUL?'#A8D040':(t===T_DEEP?'#5EA8C8':'#6E9AA4')));
+      if(t===T_FOUL&&ph<2){g.fillStyle='rgba(170,210,60,0.18)';g.fillRect(X,Y,T,T);}
       if(t===T_WATER&&floorEl()==='forest')col='#5E7E6A';
       g.fillStyle=col;g.fillText(ph<3?'≈':(ph<5?'~':'∼'),cx+((h>>3)%3-1),cy);
       if(t===T_DEEP||t===T_GORE){g.fillStyle='rgba(0,0,0,0.18)';g.fillRect(X,Y+T-3,T,3);}
@@ -19619,7 +19785,7 @@ function drawTerrain(g,t,vx,vy,on,mx,my,T){
       g.fillStyle='rgba(255,120,40,'+(0.35*pulse)+')';g.fillRect(X,Y,T,T);
       g.fillStyle=pulse>0.8?'#FFC060':'#FF7A2E';g.fillText(ph<4?'≈':'~',cx,cy);break;}
     case T_CRUST:
-      g.strokeStyle='#C0502A';g.lineWidth=1;g.beginPath();
+      g.strokeStyle=(FL&&FL.thick&&FL.thick[mx+','+my])?'#6E4A36':'#C0502A';g.lineWidth=1;g.beginPath();
       g.moveTo(X+3,Y+T*0.3);g.lineTo(cx,cy);g.lineTo(X+T-4,Y+T*0.6);g.moveTo(cx,cy);g.lineTo(cx-2,Y+T-3);g.stroke();break;
     case T_BLOOD:
       g.fillStyle='#6E2A2A';g.fillText('∴',cx,cy);break;
@@ -19792,6 +19958,27 @@ var SIGS={
  /* the two at the bottom */
  song:{cd:7,n:'sings you still',go:function(m,K,dist){
    if(dist>8)return false;P.held=Math.max(P.held||0,2);say('Hymn sings a line and your feet will not listen to you. Two turns.','hit');return true;}},
+ /* v0.30: more for the two of them to do */
+ quake:{cd:7,n:'heaves the floor',go:function(m,K,dist){
+   if(dist>4)return false;
+   var d=blunt(Math.round(m.atk*0.9)+roll(4));
+   say(cap(K.n)+' puts a palm to the floor and the floor heaves under you. '+d+', and you are thrown down.','hit');
+   P.held=Math.max(P.held||0,1);hurt(d,K.n);return true;}},
+ remake:{cd:12,n:'shapes himself whole',go:function(m,K,dist){
+   if(m.hp>m.maxHp*0.6)return false;
+   var h=Math.round(m.maxHp*0.10);m.hp=Math.min(m.maxHp,m.hp+h);
+   say(cap(K.n)+' runs a hand over his own wounds the way he runs it over a wall, and they close. +'+h+'.','warn');return true;}},
+ dirge:{cd:6,n:'sings a dirge',go:function(m,K,dist){
+   if(dist>9||!inSight(m.x,m.y))return false;
+   var dr=Math.min(P.foc,3),d=blunt(Math.round(m.atk*0.55)+roll(3));P.foc-=dr;
+   say(cap(K.n)+' sings something slow, and it goes into you like cold water. '+d+(dr?', and \u2212'+dr+' FP':'')+'.','hit');
+   hurt(d,K.n);return true;}},
+ requiem:{cd:14,n:'sings them whole',go:function(m,K,dist){
+   var hurtOnes=finalBosses().filter(function(e){return !e.gone&&e.hp<e.maxHp*0.7;});
+   if(!hurtOnes.length&&m.hp>=m.maxHp*0.7)return false;
+   if(m.hp<m.maxHp*0.7&&hurtOnes.indexOf(m)<0)hurtOnes.push(m);
+   hurtOnes.forEach(function(e){e.hp=Math.min(e.maxHp,e.hp+Math.round(e.maxHp*0.08));});
+   say(cap(K.n)+' sings a requiem, and whatever it is for, it is not for them: their wounds close a little.','warn');return true;}},
  brother:{cd:16,n:'wards his brother',go:function(m,K,dist){
    var o=finalBosses().filter(function(e){return e!==m&&!e.gone&&!(e.shield>0);})[0];if(!o)return false;
    o.shield=Math.round(o.maxHp*0.15);say('Herald puts a hand out toward his brother, and stone closes round Hymn like a coat.','warn');return true;}}
