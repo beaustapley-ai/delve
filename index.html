@@ -14535,6 +14535,21 @@ function setMark(d,x,y,g,note){
   return m;
 }
 function dropMark(d,x,y){P.marks[d]=marksOn(d).filter(function(m){return !(m.x===x&&m.y===y);});}
+/* v0.30.1: will something be drawn on this square over your mark? Follows the
+   same rules draw() uses, so a faded mark never gives away what you cannot see */
+function markCovered(x,y){
+  if(x===P.x&&y===P.y)return true;
+  var lit=vis[y]&&vis[y][x],sn=seen[y]&&seen[y][x];
+  if(lit&&traps.some(function(t){return t.found&&t.x===x&&t.y===y;}))return true;
+  if(lit&&loot.some(function(l){return l.x===x&&l.y===y;}))return true;
+  if(npcs.some(function(n){return n.x===x&&n.y===y&&(lit||(n.found&&sn));}))return true;
+  return mons.some(function(m){
+    if(m.x!==x||m.y!==y||lurkHidden(m))return false;
+    if(!canSeeMon(m))return m.shown>0&&sn;
+    var K=monKind(m);
+    return !(((K.invis&&!m.spotted)||m.invisT>0)&&Math.abs(m.x-P.x)+Math.abs(m.y-P.y)>1);
+  });
+}
 /* mark the square you are standing on, from the floor */
 function markHere(){
   if(ui||over)return;
@@ -14566,6 +14581,13 @@ function drawFloorSheet(cv,d){
   c.fillStyle='#121317';c.fillRect(0,0,cv.width,cv.height);
   c.font='600 '+Math.max(4,Math.round(ts-1))+'px "IBM Plex Mono", ui-monospace, monospace';
   c.textAlign='center';c.textBaseline='middle';
+  /* v0.30.1: marks on a stair, door or other feature go under it */
+  marksOn(d).forEach(function(mk){
+    if(!F.seen[mk.y]||!F.seen[mk.y][mk.x]||!F.map[mk.y]||F.map[mk.y][mk.x]===T_FLOOR||ts<6)return;
+    c.save();c.globalAlpha=0.35;c.fillStyle=mk.c;
+    c.font='700 '+Math.max(7,Math.round(ts*0.82))+'px "IBM Plex Mono", ui-monospace, monospace';
+    c.fillText(mk.g,ox+mk.x*ts+ts/2,oy+mk.y*ts+ts/2+0.5);c.restore();
+  });
 
   var any=false;
   var x0=Math.max(0,Math.floor(-ox/ts)),x1=Math.min(F.w,Math.ceil((box-ox)/ts));
@@ -14621,6 +14643,27 @@ function drawFloorSheet(cv,d){
   c.globalAlpha=1;
   if(!any)return false;
 
+  /* v0.30.1: your own marks go under everything else on the square — the
+     square outlined in the mark's colour, the symbol behind a strongbox, a
+     person or you, and faded when one of them is on top of it */
+  marksOn(d).forEach(function(mk){
+    var px=ox+mk.x*ts,py=oy+mk.y*ts,mx=px+ts/2,my=py+ts/2;
+    var feat=F.map[mk.y]&&F.map[mk.y][mk.x]!==T_FLOOR;
+    var busy=(F.here&&F.here.x===mk.x&&F.here.y===mk.y)||
+      (F.loot||[]).some(function(l){return l.t==='cache'&&l.x===mk.x&&l.y===mk.y;})||
+      (F.npcs||[]).some(function(n){return n.found!==0&&n.x===mk.x&&n.y===mk.y;});
+    c.save();
+    if(feat){}                         /* drawn under the feature, before the floor */
+    else if(ts>=6){
+      c.font='700 '+Math.max(7,Math.round(ts*0.82))+'px "IBM Plex Mono", ui-monospace, monospace';
+      c.globalAlpha=busy?0.3:1;c.fillStyle=mk.c;c.fillText(mk.g,mx,my+0.5);
+    }else{c.globalAlpha=busy?0.3:0.7;c.fillStyle=mk.c;c.fillRect(px,py,ts,ts);}
+    c.globalAlpha=1;c.strokeStyle=mk.c;c.lineWidth=Math.max(1.5,Math.min(2.5,ts/8));
+    c.strokeRect(px+0.75,py+0.75,ts-1.5,ts-1.5);
+    if(cv._sel&&cv._sel.x===mk.x&&cv._sel.y===mk.y){c.strokeStyle='#EDE6DA';c.lineWidth=1;c.strokeRect(px-2,py-2,ts+4,ts+4);}
+    c.restore();
+  });
+
   /* A strongbox is bolted to the floor. It is a feature of the place, so it
      is on the map; what is inside it is not. */
   (F.loot||[]).forEach(function(l){
@@ -14642,17 +14685,6 @@ function drawFloorSheet(cv,d){
     c.strokeStyle=def.c;c.lineWidth=1.5;c.stroke();
     var keepF=c.font;c.font='700 '+Math.max(7,Math.round(nr*1.4))+'px "IBM Plex Mono", ui-monospace, monospace';
     c.fillStyle=def.c;c.fillText(def.g,nx,ny+0.5);c.font=keepF;
-  });
-  /* your own marks, on top of everything you drew yourself */
-  marksOn(d).forEach(function(mk){
-    var mx=ox+mk.x*ts+ts/2,my=oy+mk.y*ts+ts/2;
-    var r=Math.max(4,ts*0.62);
-    c.fillStyle='rgba(14,13,12,0.78)';c.beginPath();c.arc(mx,my,r,0,Math.PI*2);c.fill();
-    c.strokeStyle=mk.c;c.lineWidth=1.5;c.stroke();
-    var fs=Math.max(7,Math.round(r*1.4));
-    c.font='700 '+fs+'px "IBM Plex Mono", ui-monospace, monospace';
-    c.fillStyle=mk.c;c.fillText(mk.g,mx,my+0.5);
-    if(cv._sel&&cv._sel.x===mk.x&&cv._sel.y===mk.y){c.strokeStyle='#EDE6DA';c.lineWidth=1;c.strokeRect(mx-r-2,my-r-2,r*2+4,r*2+4);}
   });
   if(cv._sel&&!markAt(d,cv._sel.x,cv._sel.y)){
     c.strokeStyle='#EDE6DA';c.lineWidth=1.5;c.strokeRect(ox+cv._sel.x*ts,oy+cv._sel.y*ts,ts,ts);
@@ -14934,6 +14966,16 @@ function draw(){
       brand.rad*TILE*2.0,b.glow,lit?0.22:0.10);
   }
 
+  /* v0.30.1: a mark on a stair, a door, an altar or any other feature of the
+     floor: the symbol goes down before the floor is drawn, faded, so the
+     feature sits on top of it (the outline is drawn later, with the rest) */
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  if(P.marks&&P.marks[depth])P.marks[depth].forEach(function(mk){
+    var vx=mk.x-camX,vy=mk.y-camY;
+    if(vx<0||vy<0||vx>=VIEW_W||vy>=VIEW_H||!seen[mk.y]||!seen[mk.y][mk.x]||map[mk.y][mk.x]===T_FLOOR)return;
+    ctx.save();ctx.font='700 '+(TILE-6)+'px "IBM Plex Mono", monospace';
+    ctx.globalAlpha=0.35;put(mk.g,mk.c,vx,vy);ctx.restore();
+  });
   ctx.font='600 '+(TILE-5)+'px "IBM Plex Mono", monospace';
   ctx.textAlign='center';ctx.textBaseline='middle';
 
@@ -15001,6 +15043,22 @@ function draw(){
   }
 
   ctx.globalAlpha=1;
+  /* v0.30.1: your marks go down first, under anything that sits on the square:
+     the square is outlined in the mark's colour, and the symbol is drawn
+     behind a trap, an item, somebody or something standing there — full
+     strength on an empty square, faded when something is on top of it */
+  if(P.marks&&P.marks[depth])P.marks[depth].forEach(function(mk){
+    var vx=mk.x-camX,vy=mk.y-camY;
+    if(vx<0||vy<0||vx>=VIEW_W||vy>=VIEW_H||!seen[mk.y]||!seen[mk.y][mk.x])return;
+    ctx.save();
+    if(map[mk.y][mk.x]===T_FLOOR){
+      ctx.font='700 '+(TILE-6)+'px "IBM Plex Mono", monospace';
+      ctx.globalAlpha=markCovered(mk.x,mk.y)?0.3:0.9;put(mk.g,mk.c,vx,vy);
+    }
+    ctx.globalAlpha=0.95;ctx.strokeStyle=mk.c;ctx.lineWidth=2;
+    ctx.strokeRect(vx*TILE+1,vy*TILE+1,TILE-2,TILE-2);
+    ctx.restore();
+  });
   traps.forEach(function(t){if(t.found&&vis[t.y][t.x])
     put(t.spent?'_':'^',t.spent?'#3E4048':(trapKnown(t)?P.trapCols[t.k]:UNREAD_TRAP),t.x-camX,t.y-camY);});
 
@@ -15020,16 +15078,6 @@ function draw(){
       ctx.globalAlpha=0.55;ctx.strokeStyle=ic;ctx.lineWidth=1;ctx.stroke();ctx.restore();
     }
     put(l.t==='lost'?'&':itemGlyph(l),ic,l.x-camX,l.y-camY);});
-  /* your marks: a small flag of the symbol in the corner of the square */
-  if(P.marks&&P.marks[depth])P.marks[depth].forEach(function(mk){
-    var vx=mk.x-camX,vy=mk.y-camY;
-    if(vx<0||vy<0||vx>=VIEW_W||vy>=VIEW_H||!seen[mk.y]||!seen[mk.y][mk.x])return;
-    ctx.save();
-    ctx.strokeStyle=mk.c;ctx.globalAlpha=0.55;ctx.lineWidth=1;ctx.strokeRect(vx*TILE+1.5,vy*TILE+1.5,TILE-3,TILE-3);
-    ctx.globalAlpha=1;ctx.fillStyle='rgba(14,13,12,0.85)';ctx.fillRect(vx*TILE+1,vy*TILE+1,10,10);
-    ctx.font='700 9px "IBM Plex Mono", monospace';ctx.fillStyle=mk.c;ctx.fillText(mk.g,vx*TILE+6,vy*TILE+6.5);
-    ctx.restore();
-  });
   ctx.font='600 '+(TILE-5)+'px "IBM Plex Mono", monospace';
 
   /* v0.29: somebody you have found stays on the map where you last saw them,
@@ -16936,8 +16984,10 @@ function openSharedReplay(id){
 /* ═══════════════ versions ═══════════════
    What version this is, and what each one added. A delver remembers the
    version they were made on, so a run that started on an older build says so. */
-var GAME_VERSION='0.30';
+var GAME_VERSION='0.30.1';
 var VERSIONS=[
+ {v:'0.30.1',d:'15 Dec 2026',n:[
+  'Map marks now outline their square in the mark\'s colour, and the symbol sits behind anything else on that square \u2014 a trap, an item, a strongbox, a person, a monster or you are drawn on top of it. On an empty square the symbol shows at full strength; with something on top it fades back. Same on the floor and in the map book.']},
  {v:'0.30',d:'14 Dec 2026',n:[
   'Strongboxes are alive: there are thirty shared boxes, and each one bolted to a floor is one of them at random \u2014 so players find different boxes, and when anyone empties a box it is empty for everyone who has it, even mid-run. A gold \u25A3 box has something in it; a grey \u25A1 one is empty, and walking past tells you how many things are inside.',
   'Opening a strongbox is laid out in two halves \u2014 what is in the box (tap to take, or Take everything) and your pack (tap to put in).',
