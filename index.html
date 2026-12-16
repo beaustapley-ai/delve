@@ -1304,7 +1304,7 @@ function pickWeapon(d){
   });
   return pool[rnd(pool.length)];
 }
-var ARMORS=[{n:'cloth wrap',df:1},{n:'scaled mail',df:3},{n:'a mask fragment',df:5},{n:'brand-plate',df:7}];
+var ARMORS=[{n:'cloth wrap',df:1},{n:'scaled mail',df:3},{n:'ash-scale',df:5},{n:'brand-plate',df:7}];
 
 var UNIQUES=[
  {n:'the Long Note',at:14,k:'blade',crit:.3,r:5,lore:'A blade that was a sung note first. It is still a note; the edge is what a note does when it is held past what a throat can do.'},
@@ -1752,7 +1752,9 @@ var SUPPLY=[
  {id:'clearspring',n:'a flask of clear-spring water',drink:680,eff:'brimming',rare:1},
  /* v0.27.1 — never found by chance: an errand's object, and a vault's key */
  {id:'errand',n:'something you were sent for',errand:1,plain:1},
- {id:'vaultkey',n:'a vault key',vkey:1,plain:1}
+ {id:'vaultkey',n:'a vault key',vkey:1,plain:1},
+ /* v0.31 — a piece of the broken mask (mk: which pieces); never found by chance */
+ {id:'maskbit',n:'a mask fragment',mask:1,plain:1}
 ];
 
 /* What a thing does besides filling you. `sev` scales the size of it with the
@@ -3921,6 +3923,7 @@ function itemName(rec){
       if(S.pick)return S.n+' ('+pickCount(rec)+')';
       if(S.trip||S.dart)return S.n+' ('+wedgeCount(rec)+')';
       if(S.errand||S.vkey)return rec.en||S.n;
+      if(S.mask)return maskName(rec);
       /* tools keep their plain names; what you swallow does not, until you have */
       if(S.plain||known['f'+rec.i])return S.n;
       return (fLook[rec.i]||'an unmarked')+(supplyKind(S)==='drink'?' flask':' parcel');
@@ -3980,6 +3983,7 @@ function itemColor(rec){
   /* gear is written in the colour of its make — the mark already says weapon */
   if(rec.t==='unique')return RARITY[UNIQUES[rec.i].r].c;
   if(rec.t==='weapon'||rec.t==='armor')return RARITY[rec.r||0].c;
+  if(rec.t==='supply'&&rec.mk)return '#F0E0B0';
   var K=kindOf(rec);
   return K?K.c:'#EDE6DA';
 }
@@ -3993,6 +3997,7 @@ function itemGlyph(rec){
   if(rec&&rec.t==='cache')return boxHeld(rec)>0?'\u25A3':'\u25A1';
   if(rec&&rec.t==='weapon'&&WEAPONS[rec.i]&&WEP_GLYPH[WEAPONS[rec.i].k])return WEP_GLYPH[WEAPONS[rec.i].k];
   if(rec&&rec.t==='supply'&&SUPPLY[rec.i]&&SUPPLY[rec.i].dart)return '›';
+  if(rec&&rec.t==='supply'&&rec.mk)return '\u0472';
   var K=kindOf(rec);return K?K.g:'*';}
 
 /* ═══════════════ rarity rolls ═══════════════ */
@@ -4985,6 +4990,7 @@ function genLevel(d){
   floorExtras26(d);
   floorExtras27(d);
   try{floorExtras30(d);}catch(e){}
+  try{floorExtras31(d);}catch(e){}
 }
 /* v0.27.1: people with something to ask, a sealed vault, and whatever an
    errand or a vault key needs put down on this floor */
@@ -6233,7 +6239,7 @@ function supplyOf(test,d){
   var bd=(d===undefined)?band(depth||1):band(d);
   var pool=[];
   SUPPLY.forEach(function(S,i){
-    if(S.skey||S.errand||S.vkey||!test(S))return;
+    if(S.skey||S.errand||S.vkey||S.mask||!test(S))return;
     var w=(S.b===undefined)?2:(S.b===bd?6:1);
     /* v0.29: darts are what you throw before you have a bow — common on the
        first five floors, and not found at all below them */
@@ -6242,7 +6248,7 @@ function supplyOf(test,d){
     if(S.rare)w=(S.b===undefined)?1:(S.b===bd?2:0);
     for(var k=0;k<w;k++)pool.push(i);
   });
-  if(!pool.length)SUPPLY.forEach(function(S,i){if(!S.skey&&!S.errand&&!S.vkey&&test(S))pool.push(i);});
+  if(!pool.length)SUPPLY.forEach(function(S,i){if(!S.skey&&!S.errand&&!S.vkey&&!S.mask&&test(S))pool.push(i);});
   return {t:'supply',i:pool[rnd(pool.length)]};
 }
 function stockItem(kind,d){
@@ -6309,7 +6315,7 @@ function premiumItem(d){
 function premiumPrice(it,d){
   var w=worthValue(it);
   /* well over twice the worth: four or five floors of selling */
-  var base=Math.max(2400+d*100,w*2.6+Math.max(0,d-6)*60);
+  var base=Math.max(900+d*120,w*1.3*(1+d*0.04));
   return Math.round((base+rnd(Math.round(base*0.08)))/50)*50;
 }
 /* Come back up after going deeper and the upper floors have been saving for
@@ -6437,7 +6443,7 @@ function worthValue(it){
     case 'supply':{
       var S=SUPPLY[it.i];
       if(S.skey)return 5;
-      if(S.errand||S.vkey)return 1;
+      if(S.errand||S.vkey||S.mask)return 1;
       if(S.key)return 200;
       if(S.pick)return 170;
       if(S.holy)return 260;
@@ -6459,9 +6465,9 @@ function worthValue(it){
    five. Coin found lying about is scaled by GOLD_K. */
 var GOLD_K=0.6;
 function coin(n){return Math.max(1,Math.round(n*GOLD_K));}
-var SHOP_SCALE=2.0;
+var SHOP_SCALE=1.0;     /* v0.31: was 2.0 — half the price up top */
 var KIND_PRICE={weapon:1.15,armor:1.15,unique:1.2,ring:1.15,wand:1.1,book:1.1,bag:1.0,boon:1.2,potion:1.0,scroll:0.95,supply:0.9,ammo:0.9,chart:0.6,relic:1.0};
-var SELL_K=0.30,PRICE_V=2;
+var SELL_K=0.30,PRICE_V=3;
 /* what you get across the counter for something: a third of its worth, more
    with a fence's hands or a haggler's mouth */
 function sellRate(){return SELL_K+(P&&P.sk&&P.sk.fence?0.12:0)+(P&&P.sk&&P.sk.haggle?0.06*P.sk.haggle:0);}
@@ -6472,7 +6478,7 @@ function priceOf(it,d){
   var v=worthValue(it)*SHOP_SCALE*(KIND_PRICE[it.t]||1);
   /* keys, picks, bandages and the like are not food, and are not priced like it */
   if(it.t==='supply'&&SUPPLY[it.i]&&SUPPLY[it.i].plain)v*=1.15;
-  var depthMul=1+((d||depth||1)-1)*0.02;     /* carried down, so it costs a little more down here */
+  var depthMul=1+((d||depth||1)-1)*0.05;     /* v0.31: carried down, so it costs more the deeper you are — 5% a floor */
   return Math.max(4,Math.round((v+rnd(Math.max(2,Math.round(v*0.10))))*depthMul));
 }
 /* the number on the label, after whatever you have that talks it down */
@@ -6763,7 +6769,7 @@ function leaveBones(how){
   if(!P||!depth)return;
   var kit=[];
   [P.wep,P.off,P.arm,P.ring].forEach(function(r){if(r)kit.push(r);});
-  P.carry.forEach(function(c){if(c.t!=='bones'&&c.t!=='cache')kit.push(c);});
+  P.carry.forEach(function(c){if(c.t!=='bones'&&c.t!=='cache'&&!runBound(c))kit.push(c);});
   /* Most of what they had does not survive down here. Whatever killed them
      took some, the floor ruined the rest. One or two things are still good. */
   kit=shuffle(kit).slice(0,1+rnd(2));
@@ -9686,12 +9692,13 @@ function blessable(){
     if(p[0]&&!p[0].bless&&p[0].t!=='wand')out.push({rec:p[0],where:p[1]});
   });
   P.carry.forEach(function(c){
-    if(c.bless)return;
+    if(c.bless||runBound(c))return;
     if(c.t==='weapon'||c.t==='armor'||c.t==='unique'||c.t==='ring')out.push({rec:c,where:''});
   });
   return out;
 }
 function doBless(rec){
+  if(runBound(rec))return;
   rec.bless=1;
   rec.uncorroding=1;                       /* nothing takes it after this */
   if(rec.cond){rec.cond.burn=0;rec.cond.warp=0;rec.cond.notch=0;}
@@ -9873,8 +9880,9 @@ function bustDoor(x,y,odds){
 function prayDoor(x,y){
   /* the old way with a sealed thing: you give something up and see if it is taken */
   var odds=32+(P.faith||0)*8+P.lvl;
-  if(P.carry.length){
-    var give=P.carry[rnd(P.carry.length)];
+  var givable=P.carry.filter(function(c){return !runBound(c);});
+  if(givable.length){
+    var give=givable[rnd(givable.length)];
     P.carry.splice(P.carry.indexOf(give),1);
     say('You put '+itemName(give)+' down against the frame and leave it there.','deep');
     odds+=18;
@@ -11430,7 +11438,7 @@ function sharedBox(c,list){
       }});
     });
   P.carry.forEach(function(it){
-    if(it.t==='bones'||it.t==='cache')return;
+    if(it.t==='bones'||it.t==='cache'||runBound(it))return;
     cards.push({t:'put in \u00b7 '+itemName(it),s:describeItem(it)||'',it:it,go:function(){
       if(BOX_BUSY)return;
       var at=P.carry.indexOf(it);if(at<0)return;
@@ -11794,6 +11802,7 @@ function useCarry0(i){
   switch(c.t){
     case 'potion':{P.carry.splice(i,1);known['p'+c.i]=1;drinkFlask(c);break;}
     case 'supply':{var S=SUPPLY[c.i];
+      if(S.mask){maskUse(i);return;}
       if(S.pick)return say('Picks are for what is locked — stand at it and try the lock.','warn');
       if(S.skey)return say('The key to this floor’s stairwell. Walk onto the stair down with it in your pack and it will turn.','warn');
       if(S.vkey)return say(cap(c.en||'the key')+' opens the sealed vault on floor '+c.vf+'. Walk into the vault door with it in your pack.','warn');
@@ -12447,7 +12456,7 @@ var WANT_SAY={drink:['"Water. Anything to drink. I would give you something for 
  gold:['"Coin. Twenty would do. I can give you something better than coin for it."',function(){return P.gold>=20;}]};
 function talkCount(){var S=runStats();S.talks=(S.talks||0)+1;}
 function fixList(){return [P.wep,P.off,P.arm].concat(P.carry).filter(function(r){return r&&(r.t==='weapon'||r.t==='armor'||r.t==='unique')&&condPenalty(r)>0;});}
-function fixPrice(){return 12+(depth||1)*3;}
+function fixPrice(){return 6+(depth||1)*2;}
 function svcCards(n,def){
   var Sv=SERVICES[n.role];if(!Sv||n.hostile)return [];
   n.svc=n.svc||{};var cards=[];
@@ -12455,11 +12464,12 @@ function svcCards(n,def){
     n.svc.know=1;talkCount();closeUI();svcKnow(n,Sv.know);paint();}});
   var W=Sv.want&&WANT_SAY[Sv.want];
   if(W&&!n.svc.want){
+    n.svc.rw=n.svc.rw||svcRoll();var rwT=svcRwText(n.svc.rw);
     var have=Sv.want==='gold'?(P.gold>=20?{t:'gold'}:null):P.carry.filter(W[1])[0];
     cards.push({t:have?(Sv.want==='gold'?'Give them 20 gold.':'Give them '+itemName(have)+'.'):'What do you need?',
-      s:have?'they want it, and will make it worth your while':'they want something',go:function(){
+      s:have?'they want it \u00b7 reward: '+rwT:'they want something \u00b7 reward: '+rwT,go:function(){
       if(!have){closeUI();say(W[0],'voice');paint();return;}
-      n.svc.want=1;talkCount();
+      n.svc.want=1;n.svc.gv=(Sv.want==='gold'?'20 gold':itemName(have));talkCount();
       if(Sv.want==='gold')P.gold-=20;else{var ix=P.carry.indexOf(have);if(ix>=0)P.carry.splice(ix,1);}
       closeUI();svcReward(n);paint();}});
   }
@@ -12822,7 +12832,7 @@ function mendMenu(n,kind){
       if(condPenalty(rec)<=0)return;
       var can=works.indexOf(mat)>=0;
       list.push({rec:rec,where:pr[1],mat:mat,can:can,
-        price:Math.max(20,Math.round(worthValue(rec)*0.22)+condPenalty(rec)*18)});
+        price:Math.round(Math.max(8,worthValue(rec)*0.12+condPenalty(rec)*10)*svcMul())});
     });
   if(!list.length){
     say('Nothing on you needs mending.','warn');
@@ -12870,7 +12880,7 @@ function rechargeMenu(n){
   }
   var cards=pool.map(function(o){
     var rec=o.rec,cap2=wandCap(rec),need=Math.max(0,cap2-(rec.ch||0));
-    var price=need?Math.round(30+depth*6+need*(22+depth*3)):0;
+    var price=need?Math.round(15+depth*4+need*(10+depth*2)):0;
     return {t:cap(itemName(rec))+(o.where?' ('+o.where+')':'')+(need?' \u2014 '+price+'g':''),
       s:need?('from '+(rec.ch||0)+' to '+cap2+' charges'+
         (rec.fills?' \u00b7 it has been filled '+rec.fills+' time'+(rec.fills>1?'s':'')+' before':'')+
@@ -12923,7 +12933,7 @@ function namePrice(rec,mul){
   /* v0.29: about a third of what it used to be — a name is a service, not a sale */
   var p=rec.t==='supply'?Math.max(4+Math.floor((depth||1)/2),Math.round(worthValue(rec)*0.18))
     :Math.max(10,Math.round(worthValue(rec)*0.10));
-  return Math.round(p*(mul||1));
+  return Math.max(4,Math.round(p*(mul||1)*svcMul()));
 }
 function nameMenu(n){
   var def=npcDef2(n);
@@ -12971,7 +12981,7 @@ function liftMenu(n){
     flavor:'"It comes off. What it cost to put on is not my business and what '+
       'it costs to take off is not yours."',
     cards:pool.map(function(o){
-      var price=Math.max(90,Math.round(worthValue(o.rec)*0.55)+depth*22);
+      var price=Math.max(35,Math.round(worthValue(o.rec)*0.3)+depth*14);
       return {t:cap(itemName(o.rec))+(o.where?' ('+o.where+')':'')+' \u2014 '+price+'g',
         s:P.gold<price?'you cannot pay':'they say they can take it off',
         dim:P.gold<price,
@@ -13001,7 +13011,7 @@ function sellMenu(n){
     say('You have nothing loose to sell.','warn');
     return openShop(n,def);
   }
-  var cards=P.carry.filter(function(it){return !(isBox(it)&&it.box&&it.box.length)&&!(it.t==='supply'&&(it.job||it.vf));}).map(function(it){
+  var cards=P.carry.filter(function(it){return !(isBox(it)&&it.box&&it.box.length)&&!runBound(it);}).map(function(it){
     var p=sellFor(it);
     /* Handing a thing over the counter does not teach you what it was. They
        know; you are the one selling it without knowing, which is the whole
@@ -13124,6 +13134,7 @@ function describeItem(it,full){
     var S2=SUPPLY[it.i],bits2=[];
     if(!full&&!S2.plain&&!known['f'+it.i])
       return (S2.drink&&!S2.food?'a drink':'food')+' \u2014 you have not had this one';
+    if(S2.mask)return maskDesc(it);
     if(S2.pick)return 'opens pinned locks';
     if(S2.skey)return 'opens the locked stairwell on the floor it was found on';
     if(S2.vkey)return 'opens the sealed vault on floor '+it.vf;
@@ -13484,7 +13495,7 @@ function fireEvent(id){
       }
       break;}
     case 'offering':{
-      var it=chance(50)?makeItem(depth+4):{t:'supply',i:rnd(SUPPLY.length)};
+      var it=chance(50)?makeItem(depth+4):supplyOf(function(){return true;});
       it.x=P.x;it.y=P.y;loot.push(it);
       say('It is at your feet.','find');break;}
     case 'hunted':{
@@ -13806,7 +13817,7 @@ function cursesFor(t){
 }
 function maybeCurse(rec,d){
   if(P&&P.sk&&P.sk.nameless)return rec;
-  if(!rec)return rec;
+  if(!rec||runBound(rec))return rec;
   if(rec.t!=='weapon'&&rec.t!=='armor'&&rec.t!=='ring'&&rec.t!=='unique')return rec;
   var odds=6+Math.floor(d*0.8);
   if(rec.r>=3)odds+=10;              // the good-looking ones more often
@@ -14758,7 +14769,7 @@ function mapBook(page,pre){
   key.textContent=book(d).n+' · '+(lvlTh?lvlTh.n:pal(d).name)+
     ' — you have seen '+(open?Math.round(walked/open*100):0)+'% of this floor with your own eyes'+
     (known>walked?', and know another '+Math.round((known-walked)/open*100)+'% only from a chart (washed blue)':'')+
-    '. @ is you; the stairs are three bars. Strongboxes and the people you have found are on it — tap one to see who they are; loot and anything that moves are not. Blank is ground nobody has covered.'+vaultNote(d);
+    '. @ is you; the stairs are three bars. Strongboxes and the people you have found are on it — tap one to see who they are; loot and anything that moves are not. Blank is ground nobody has covered.'+vaultNote(d)+(d===depth&&typeof maskFoes==='function'&&maskFoes().length?' \u25c6 \u2014 the mask: something with a name is there.':'');
   body.appendChild(key);
 
   modal({title:'Floor '+d+(mine?' — where you are standing':''),book:1,
@@ -15792,6 +15803,7 @@ function doLoadState(s){
   if(LOG.length)say('\u2014 you pick the thread back up \u2014','dim');
   say('You pick up where you left off, on floor '+depth+'.','deep');
   try{refreshBoxes();}catch(e){}
+  try{maskPlan();}catch(e){}
   if(P.ver!==GAME_VERSION)
     say('This delver was made on '+(P.ver?'v'+P.ver:'an older version')+'; you are playing v'+GAME_VERSION+'. "What has changed" on the title screen says what is new.','dim');
   closeUI();announce();paint();
@@ -16984,8 +16996,19 @@ function openSharedReplay(id){
 /* ═══════════════ versions ═══════════════
    What version this is, and what each one added. A delver remembers the
    version they were made on, so a run that started on an older build says so. */
-var GAME_VERSION='0.30.1';
+var GAME_VERSION='0.31.1';
 var VERSIONS=[
+ {v:'0.31.1',d:'16 Dec 2026',n:[
+  'The whole mask always shows you where every named foe, chief and dread one is on the floor you are on \u2014 a red \u25c6 on the map and in the map book, even on ground you have not explored. It never says who or what. This comes on top of the mask\u2019s random power.',
+  'Mask pieces are armour for your face, worn beside your body armour: your biggest piece gives +1 defence for one or two pieces fitted, +2 for three or four, +3 for five or six and +4 for the whole mask. Loose pieces do not add up \u2014 fit them together.',
+  'Mask pieces can never be blessed or cursed.']},
+ {v:'0.31',d:'16 Dec 2026',n:[
+  'The broken mask: seven mask fragments are scattered down the whole stair every run \u2014 one in each stretch of floors, from the first floor to the bottom. Each one you pick up tells you how many are found and how many are still somewhere in the dungeon, and the character sheet keeps the count.',
+  'Use a fragment from your pack to fit the pieces you carry together. A half-made mask does nothing; once all seven are in it the mask wakes with one power, picked at random: Hymn\u2019s face (one blow in six misses you), Herald\u2019s face (+defence), the mark on the brow (+attack), the worn-smooth face (wounds close on their own), the mouthless face (half the hunger and thirst), the taking face (kills give back health and FP) or the watching face (+2 sight). It works while it is in your pack.',
+  'A man with an empty face, somewhere in the first few floors, wants all seven and says where the nearest missing piece is. Once your mask is whole he comes to find you. Give it to him and he puts it on and fights you as a named foe; put him down and the mask drops back off him, with good gear, a named piece and gold.',
+  'The armour that used to be called \u201ca mask fragment\u201d is now called ash-scale (same armour).',
+  'Prices: shop prices are about half what they were on the first floor and climb 5% for every floor down. Kept-back (\u2605) pieces, mending, wand filling, curse-lifting and naming cost less too, and also rise with depth.',
+  'Quests say what they pay: an errand or rescue shows its reward when it is offered (and in the journal), and someone who wants something says what they will give for it. The character sheet lists every quest done \u2014 who it was for, on which floor, what you did and what you got.']},
  {v:'0.30.1',d:'15 Dec 2026',n:[
   'Map marks now outline their square in the mark\'s colour, and the symbol sits behind anything else on that square \u2014 a trap, an item, a strongbox, a person, a monster or you are drawn on top of it. On an empty square the symbol shows at full strength; with something on top it fades back. Same on the floor and in the map book.']},
  {v:'0.30',d:'14 Dec 2026',n:[
@@ -17483,6 +17506,7 @@ function charSheet(){
   var task='<div class="csTask"><b>'+esc(P.qd.obj)+'</b><span>'+esc(P.qd.n)+' \u00b7 '+esc(String(P.qd.prog()))+'</span></div>';
   var tally='<div class="charSheet">'+task+head+
     (jobLines().length?'<p class="legendHead">Promises and errands</p><table class="rec keys2">'+jobLines().map(function(t){return '<tr><td>'+esc(t)+'</td></tr>';}).join('')+'</table>':'')+
+    maskSheet()+doneSheet()+
     '<p class="legendHead">What you are good at</p>'+rows+
     '<p class="legendHead">What you can do</p>'+ab+
     '<p class="legendHead">What you have learned</p>'+sk+
@@ -20375,7 +20399,7 @@ function bossBar(){
   var list=mons.filter(function(m){
     if(m.illusion||m.gone||m.watcher)return false;
     if(m.fin)return !!P.finMet;
-    if(!(m.boss||m.elite||m.chief||m.mini))return false;
+    if(!(m.boss||m.elite||m.chief||m.mini||m.maskman))return false;
     if(canSeeMon(m))m.barT=turns+12;
     return m.awake&&(m.barT||0)>=turns;
   });
@@ -21787,6 +21811,7 @@ function offerFor(n){
     keep:KEEPSAKES[rnd(KEEPSAKES.length)]};
 }
 function jobTalk(n){
+  if(n.role==='facewant'){maskTalk(n);return true;}
   if(n.role==='strayed'){strayedTalk(n);return true;}
   var J=n.job?jobById(n.job):null;
   if(J&&J.st!=='done'&&J.st!=='failed'){giverTalk(n,J);return true;}
@@ -21805,7 +21830,7 @@ function offerJob(n,O){
   modal({title:D.n,flavor:flavor,cards:[
     {t:'I will look.',s:O.kind==='fetch'?'fetch it from floor '+O.tf+' and bring it back here':'find '+O.who+' on floor '+O.tf+', and bring them, or word of them, back here',go:function(){
       var J={id:'j'+Date.now().toString(36)+rnd(999),kind:O.kind,gd:depth,gr:n.role,gn:D.n,tf:O.tf,
-        what:O.what||'',who:O.who||'',rel:O.rel||'',keep:O.keep||'',st:'open'};
+        what:O.what||'',who:O.who||'',rel:O.rel||'',keep:O.keep||'',st:'open',rw:O.rw||null};
       jobs().push(J);n.job=J.id;n.offer=0;
       if(levels[J.tf])placeJob(J,true);
       say(O.kind==='fetch'?'You said you would bring '+O.what+' up from floor '+O.tf+'. It is in your journal (the character sheet).'
@@ -22113,6 +22138,427 @@ function checkUpdate(){
       else say('A newer Delve (v'+m[1]+') is out. Save, then choose \u201cUpdate\u201d on the title screen.','warn');}
   }).catch(function(){});
 }
+/* ═══════════════ v0.31 — the broken mask, the man who wants it, and what people pay ═══════════════
+   Seven pieces of one mask lie scattered down the whole stair, one in each
+   stretch of floors, every run. Fit them together from the pack whenever you
+   like; the mask does nothing until all seven are in it, and then it has one
+   power, picked at random from MASK_POWERS. A man with an empty face (role
+   'facewant', placed by this code only) wants all seven. Give them to him and
+   he puts the mask on and comes for you, as a named fight of his own; put him
+   down and he drops it again, whole, with what he was carrying.
+   State: P.mask = {fl:[floor per piece], pl:[placed], got:[piece ids picked up],
+   cf: his floor, cp: placed, pw: power id, st:'' | 'given' | 'killed' | 'dead' | 'gone', fol}
+   A piece is a SUPPLY 'maskbit' with mk:[piece ids]; a fitted set is one item
+   with several ids in mk. Pieces are bound to the run: never sold, never put in
+   a shared strongbox, never left in shared remains. */
+var MASK_N=7;
+var MASK_POWERS=[
+ {id:'hymn',n:'Hymn\u2019s face',t:'One blow in six aimed at you never lands \u2014 whatever swings it stops to listen.'},
+ {id:'herald',n:'Herald\u2019s face',t:'+3 defence, and 1 more for every six floors down.'},
+ {id:'mark',n:'the mark on the brow',t:'+3 attack, and 1 more for every six floors down.'},
+ {id:'smooth',n:'the worn-smooth face',t:'Every four turns a wound closes (1 health, +1 for every five floors down) \u2014 hunted or not, fed or not.'},
+ {id:'mouth',n:'the mouthless face',t:'Hunger and thirst come on at half the rate.'},
+ {id:'take',n:'the taking face',t:'Every kill gives back health (2, +1 for every four floors down) and 1 FP.'},
+ {id:'watch',n:'the watching face',t:'+2 sight, on every floor.'}
+];
+var MASKMAN_N='the man in the whole mask';
+NPCS.push({role:'facewant',g:'@',c:'#F0E0B0',n:'a man with an empty face',floors:[99,99],
+ hp:160,at:18,df:9,temper:'flees',move:0,
+ fall:'The man with the empty face goes down, and nothing about his face changes.',
+ tree:{start:{say:'"Seven pieces."',opts:[],lore:1}}});
+
+function maskIdx(){return supIdx('maskbit');}
+function isMaskBit(c){return !!(c&&c.t==='supply'&&c.mk&&c.mk.length);}
+/* things that belong to this run and nobody else's */
+function runBound(c){return !!(c&&c.t==='supply'&&(c.job||c.vf||(c.mk&&c.mk.length)));}
+function maskPower(id){return MASK_POWERS.filter(function(Q){return Q.id===id;})[0]||null;}
+function maskPieces(){
+  var all=[];
+  (P&&P.carry||[]).forEach(function(c){if(isMaskBit(c))c.mk.forEach(function(k){if(all.indexOf(k)<0)all.push(k);});});
+  return all;
+}
+function maskWholeItem(){return (P&&P.carry||[]).filter(function(c){return isMaskBit(c)&&c.mk.length>=MASK_N;})[0]||null;}
+/* the power that is working on you right now, if the whole mask is in your pack */
+function maskPow(){
+  if(!P||!P.mask||!P.mask.pw)return '';
+  return maskWholeItem()?P.mask.pw:'';
+}
+function maskLeft(){var M=P&&P.mask;return M?MASK_N-M.got.length:MASK_N;}
+function maskBitAt(i){return {t:'supply',i:maskIdx(),mk:[i]};}
+
+/* lay out the pieces and the man; place whatever can be placed right now */
+function maskPlan(){
+  if(!P)return null;
+  if(!P.mask){
+    var fl=[],span=LAST-1;
+    for(var i=0;i<MASK_N;i++){
+      var a=1+Math.floor(i*span/MASK_N),b=Math.max(a,Math.floor((i+1)*span/MASK_N));
+      fl.push(a+rnd(b-a+1));
+    }
+    P.mask={fl:fl,pl:[],got:[],cf:3+rnd(6),cp:0,pw:null,st:'',fol:0};
+  }
+  var M=P.mask;
+  if(!map||!depth)return M;
+  M.fl.forEach(function(f,i){
+    if(M.pl[i])return;
+    if(f===depth){var q=farSpot();if(q){var it=maskBitAt(i);it.x=q.x;it.y=q.y;loot.push(it);M.pl[i]=1;}}
+    else if(levels[f]){if(injectStored(f,maskBitAt(i),false))M.pl[i]=1;}
+  });
+  if(!M.cp&&!M.st){
+    if(M.cf===depth){var s=farSpot();if(s){npcs.push(maskManNpc(s.x,s.y));M.cp=1;}}
+    else if(levels[M.cf]){if(injectStored(M.cf,maskManNpc(0,0),true))M.cp=1;}
+  }
+  return M;
+}
+function maskManNpc(x,y){return {role:'facewant',x:x,y:y,stock:null,told:0,pending:null,seen:{},gave:{},done:0,found:0};}
+function floorExtras31(d){if(d>=LAST||!P)return;maskPlan();}
+
+/* what it is called, and what it says about itself */
+function maskName(rec){
+  var n=(rec.mk||[]).length;
+  if(n>=MASK_N)return 'the whole mask';
+  if(n<=1)return 'a mask fragment';
+  return 'a half-made mask ('+n+' of '+MASK_N+' pieces)';
+}
+function maskCountLine(){
+  var M=P.mask||{got:[]},f=M.got.length,l=MASK_N-f;
+  return f+' of '+MASK_N+' found'+(l?' \u00b7 '+l+' still somewhere in the dungeon':' \u00b7 every piece found');
+}
+function maskDesc(rec){
+  var n=(rec.mk||[]).length,arm='+'+maskDef(n)+' defence, worn on the face beside your armour';
+  if(n>=MASK_N){var Q=maskPower(P.mask&&P.mask.pw);
+    return 'all seven pieces, one face again \u00b7 '+arm+' \u00b7 '+(Q?cap(Q.n)+': '+Q.t:'it has not woken yet')+
+      ' \u00b7 every named foe, chief and dread one on the floor shows on your map as \u25c6 \u00b7 works while it is in your pack \u00b7 cannot be blessed or cursed';}
+  return (n<=1?'one piece of a broken mask':n+' pieces fitted together')+' \u00b7 '+arm+' (only your biggest piece counts \u2014 fit them together for more) \u00b7 no power until all seven are in it \u00b7 use it to fit your pieces together \u00b7 cannot be blessed or cursed \u00b7 '+maskCountLine();
+}
+/* v0.31.1: the mask is armour for the face \u2014 the biggest piece you carry counts,
+   half a point a piece, rounded up: 1,1,2,2,3,3,4. Loose pieces do not stack. */
+function maskBest(){var b=0;(P&&P.carry||[]).forEach(function(c){if(isMaskBit(c))b=Math.max(b,c.mk.length);});return b;}
+function maskDef(n){if(n===undefined)n=maskBest();return n?Math.ceil(n/2):0;}
+/* v0.31.1: the whole mask shows you where everything with a name is on the floor
+   \u2014 a mark, never who */
+function maskFoes(){
+  if(!P||!map||!maskWholeItem())return [];
+  return mons.filter(function(m){return (m.mini||m.chief||m.elite||m.maskman)&&!m.illusion&&!m.gone&&!m.watcher&&m.hp>0;});
+}
+function foeIcon(g,cx,cy,r){
+  g.save();g.globalAlpha=0.92;g.lineWidth=Math.max(1.5,r/3.5);
+  g.fillStyle='rgba(22,8,6,0.88)';g.strokeStyle='#FF6A4A';
+  g.beginPath();g.moveTo(cx,cy-r);g.lineTo(cx+r,cy);g.lineTo(cx,cy+r);g.lineTo(cx-r,cy);g.closePath();g.fill();g.stroke();
+  g.fillStyle='#FF6A4A';g.beginPath();g.arc(cx,cy,Math.max(1,r/3.2),0,Math.PI*2);g.fill();g.restore();
+}
+var draw0_311=draw;
+draw=function(){
+  var r=draw0_311.apply(this,arguments);
+  try{var F=maskFoes();if(F.length){var cam=camAt();
+    F.forEach(function(m){if(canSeeMon(m))return;var vx=m.x-cam.x,vy=m.y-cam.y;
+      if(vx<0||vy<0||vx>=VIEW_W||vy>=VIEW_H)return;foeIcon(ctx,vx*TILE+TILE/2,vy*TILE+TILE/2,TILE*0.34);});}}catch(e){}
+  return r;
+};
+var drawFloorSheet0_311=drawFloorSheet;
+drawFloorSheet=function(cv,d){
+  var r=drawFloorSheet0_311(cv,d);
+  try{if(r&&d===depth){var F=maskFoes();if(F.length){var c=cv.getContext('2d'),ts=cv._ts;
+    F.forEach(function(m){foeIcon(c,cv._ox+m.x*ts+ts/2,cv._oy+m.y*ts+ts/2,Math.max(3,ts*0.5));});}}}catch(e){}
+  return r;
+};
+var lookAt0_311=lookAt;
+lookAt=function(x,y){
+  var F=maskFoes().filter(function(m){return m.x===x&&m.y===y&&!canSeeMon(m);});
+  if(F.length){say('The mask says something with a name is there. It will not say what.','warn');return paint();}
+  return lookAt0_311(x,y);
+};
+function maskFoeNote(){
+  var n=maskFoes().length;
+  if(n)say('Behind the mask you can feel '+(n===1?'one thing':numWord(n)+' things')+' on this floor with a name. They are marked on your map (\u25c6).','warn');
+}
+function maskPickNote(l){
+  var M=maskPlan();if(!M)return;
+  var fresh=false;
+  (l.mk||[]).forEach(function(k){if(M.got.indexOf(k)<0){M.got.push(k);fresh=true;}});
+  if(!fresh)return;
+  var f=M.got.length,l2=MASK_N-f;
+  if(f===1)say('A piece of a mask: ash-grey, the edge of a mark burned into it. There are seven pieces, scattered down the whole stair, and they fit together. It will do nothing until every piece is in it.','lore');
+  say('Mask fragment \u2014 '+f+' of '+MASK_N+' found. '+(l2?(l2===1?'One piece is':cap(numWord(l2))+' pieces are')+' still somewhere in the dungeon.':'That is every piece. Use one from your pack to fit them together.'),'find');
+  var loose=P.carry.filter(isMaskBit).length;
+  if(l2&&loose>1)say('You have '+loose+' loose pieces of it. Use one from your pack to fit them together.','dim');
+}
+function numWord(n){return ['no','one','two','three','four','five','six','seven'][n]||String(n);}
+
+/* fitting the pieces together, and the face it makes */
+function maskUse(i){
+  var c=P.carry[i];if(!isMaskBit(c))return;
+  var bits=P.carry.filter(isMaskBit),all=maskPieces().sort(function(a,b){return a-b;});
+  if(bits.length<2){
+    if(all.length>=MASK_N)return maskShow(c);
+    return say(cap(maskName(c))+' (+'+maskDef(all.length)+' defence, worn on the face). Nothing else in your pack fits it yet \u2014 '+maskCountLine()+'.','warn');
+  }
+  var keep=bits[0];keep.mk=all;
+  P.carry=P.carry.filter(function(z){return !isMaskBit(z)||z===keep;});
+  if(all.length>=MASK_N){maskWhole();return endTurn();}
+  say('You fit the pieces together: '+all.length+' of '+MASK_N+'. They hold, edge to edge \u2014 +'+maskDef(all.length)+' defence on your face now \u2014 but it is not a face yet and has no power.','good');
+  endTurn();
+}
+function maskWhole(){
+  var M=P.mask;
+  if(!M.pw)M.pw=MASK_POWERS[rnd(MASK_POWERS.length)].id;
+  var Q=maskPower(M.pw);
+  say('The last piece goes in and the seams close up as if they were never there. It is one face again.','deep');
+  say('The mask is whole: '+Q.n+'. '+Q.t+' (While it is in your pack.)','find');
+  say('It also shows you every named foe, chief and dread one on the floor you are on \u2014 a \u25c6 on the map, never who. And it is armour for your face: +'+maskDef(MASK_N)+' defence.','find');
+  maskFoeNote();
+  if(!M.st&&depth<LAST)say('Somewhere on the stair, somebody felt that.','warn');
+}
+function maskShow(c){
+  var Q=maskPower(P.mask&&P.mask.pw);
+  modal({title:'The whole mask',narrow:1,
+    flavor:'Ash-grey, no mouth, the mark burned into the brow. The inside is worn smooth.\n\n'+(Q?cap(Q.n)+' \u2014 '+Q.t+'\n\n':'')+'+'+maskDef(MASK_N)+' defence, worn on the face beside your armour.\n\nEvery named foe, chief and dread one on the floor shows on your map as \u25c6 \u2014 where, never who.\n\nIt works while it is in your pack, and it cannot be blessed or cursed.',
+    cards:[{t:'Put it away.',s:'',go:function(){closeUI();paint();}}]});
+  $('veilFlavor').style.whiteSpace='pre-line';
+}
+
+/* the man with the empty face */
+function maskTalk(n){
+  var M=maskPlan();n.found=1;
+  var have=maskPieces(),first=!n.told;n.told=1;
+  if(!M.met){M.met=1;talkCount();}
+  if(have.length>=MASK_N){
+    modal({title:'A man with an empty face',
+      flavor:'He does not look at you. He looks at your pack.\n\n"All of it. You have all of it." His hands are already out. "Give it to me and I will give you more than it is worth \u2014 more than anybody on this stair has ever been given for anything."\n\nPromised: more than it is worth. He will not say what.',
+      cards:[
+        {t:'Give him the mask.',s:'all seven pieces, and whatever it was doing for you',go:function(){closeUI();maskGive(n);}},
+        {t:'Keep it.',s:'he will still be here',go:function(){closeUI();say('"It is not yours," he says, to the pack, not to you.','voice');paint();}}]});
+    $('veilFlavor').style.whiteSpace='pre-line';return;
+  }
+  var miss=M.fl.map(function(f,i){return {f:f,i:i};}).filter(function(o){return M.got.indexOf(o.i)<0;})
+    .sort(function(a,b){return Math.abs(a.f-depth)-Math.abs(b.f-depth);});
+  var hint=miss.length?'"There is one on floor '+miss[0].f+'. I can feel it from here."':'"You have found them all. Bring them. All of them."';
+  modal({title:'A man with an empty face',
+    flavor:(first?'"Seven pieces. It was one face, once. Somebody broke it on the stair and threw the pieces down after the people who broke it, and every one of them is still lying where it fell, one in every few floors, all the way to the bottom.\n\nBring me all seven and I will give you more than it is worth."':
+      '"Seven. Not six."')+'\n\nYou carry '+have.length+' of the '+MASK_N+' pieces ('+maskCountLine()+').\n\n'+hint+'\n\nPromised: more than it is worth, for all seven.',
+    cards:[{t:'I will look.',s:'it goes on your character sheet',go:function(){closeUI();paint();}},
+      {t:'Walk on.',s:'',go:function(){closeUI();paint();}}]});
+  $('veilFlavor').style.whiteSpace='pre-line';
+}
+function maskGive(n){
+  var M=P.mask;
+  P.carry=P.carry.filter(function(c){return !isMaskBit(c);});
+  if(!M.pw)M.pw=MASK_POWERS[rnd(MASK_POWERS.length)].id;
+  M.st='given';
+  npcs=npcs.filter(function(z){return z!==n;});
+  var d=depth,hp=Math.round(110+d*24);
+  var m={mi:-7,maskman:1,x:n.x,y:n.y,hp:hp,maxHp:hp,atk:Math.round(12+d*1.7),def:5+Math.floor(d/3),
+    xp:Math.round(220+d*30),awake:1,hunt:40,sigs:['blink','illusion','charm','charge']};
+  mons.push(m);
+  say('He takes the pieces and they go together in his hands the way they never quite did in yours. He puts it on.','deep');
+  say('For a moment nothing. Then he starts to laugh behind it, and the laugh does not stop, and it is not a man\u2019s laugh any more. '+cap(MASKMAN_N)+' comes for you.','hit');
+  runStats();paint();
+}
+var MASKMAN_K={g:'\u0472',n:MASKMAN_N,c:'#F0E0B0',hp:1,at:1,df:0,xp:0,big:1};
+var monKind0_31=monKind;
+monKind=function(m){
+  if(m&&m.maskman){var K=MASKMAN_K;K.hp=m.maxHp;K.at=m.atk;K.df=m.def;K.xp=m.xp;return K;}
+  return monKind0_31(m);
+};
+var slay0_31=slay;
+slay=function(m){
+  if(!m||m.gone)return slay0_31(m);
+  var mm=m.maskman&&!m.illusion,x=m.x,y=m.y,d0=depth;
+  var r=slay0_31(m);
+  try{
+    if(mm){
+      var M=P.mask;M.st='killed';
+      var mask={t:'supply',i:maskIdx(),mk:[0,1,2,3,4,5,6],x:x,y:y};loot.push(mask);
+      var g=null;for(var k=0;k<30&&!g;k++){var c=makeItem(d0+8);if(c.t==='weapon'||c.t==='armor')g=c;}
+      if(!g)g=temper({t:'weapon',i:pickWeapon(d0),r:0},d0+8);
+      g.r=Math.min(RARITY.length-1,Math.max(g.r||0,3));g.cursed=null;g.x=x;g.y=y;loot.push(g);
+      var u=temper({t:'unique',i:randUnique()},d0+4);u.x=x;u.y=y;loot.push(u);
+      loot.push({t:'gold',amt:coin(260+rnd(160+d0*14)),x:x,y:y});
+      runStats().jobs=(runStats().jobs||0)+1;
+      say('The mask comes off as he falls and lands face up, whole. Everything he was carrying is on the floor round it.','find');
+      questDone('a man with an empty face',d0,'brought him all seven mask pieces \u2014 he put the mask on and came for you',
+        'the whole mask back, '+itemName(u)+', '+itemName(g)+' and gold, off his body');
+    }
+    if(maskPow()==='take'&&!m.illusion&&!over){
+      P.hp=Math.min(P.maxHp,P.hp+2+Math.floor(depth/4));if(P.foc<P.focMax)P.foc++;}
+  }catch(e){}
+  return r;
+};
+/* he can still be killed as a man, by you or by the floor */
+var npcFalls0_31=npcFalls;
+npcFalls=function(n,by){
+  if(n&&n.role==='facewant'&&P&&P.mask&&npcs.indexOf(n)>=0&&!P.mask.st)P.mask.st='dead';
+  return npcFalls0_31(n,by);
+};
+var npcTurns0_31=npcTurns;
+npcTurns=function(n){
+  if(n&&n.role==='facewant'&&P&&P.mask&&!P.mask.st)P.mask.st='dead';
+  return npcTurns0_31(n);
+};
+/* once the mask is whole he comes to find you, once */
+function maskFollow(){
+  var M=P&&P.mask;if(!M||M.st||M.fol||depth>=LAST||!maskWholeItem())return;
+  if(npcs.some(function(z){return z.role==='facewant';})){M.fol=1;return;}
+  var L=M.cp?levels[M.cf]:null,him=null;
+  if(L&&L.npcs){him=L.npcs.filter(function(z){return z.role==='facewant';})[0]||null;
+    if(him)L.npcs=L.npcs.filter(function(z){return z!==him;});}
+  if(M.cp&&!him){M.st='gone';return;}
+  var q=spotAwayFromPlayer(6)||farSpot();if(!q)return;
+  him=him||maskManNpc(0,0);him.x=q.x;him.y=q.y;him.found=0;
+  npcs.push(him);M.cf=depth;M.cp=1;M.fol=1;
+  say('Somebody on this floor has been waiting for you. He has been waiting since the mask was whole.','warn');
+}
+var enterLevel0_31=enterLevel;
+enterLevel=function(d,how,idx){
+  var r=enterLevel0_31(d,how,idx);
+  try{if(P&&!over){maskPlan();maskFollow();maskFoeNote();}}catch(e){}
+  return r;
+};
+var pickUp0_31=pickUp0;
+pickUp0=function(l){
+  var bit=isMaskBit(l)?l:null;
+  var r=pickUp0_31(l);
+  try{if(bit&&P.carry.indexOf(bit)>=0)maskPickNote(bit);}catch(e){}
+  return r;
+};
+/* the powers */
+var atkOf0_31=atkOf;
+atkOf=function(){return atkOf0_31()+(maskPow()==='mark'?3+Math.floor((depth||1)/6):0);};
+var defOf0_31=defOf;
+defOf=function(){return defOf0_31()+maskDef()+(maskPow()==='herald'?3+Math.floor((depth||1)/6):0);};
+var sightOf0_31=sightOf;
+sightOf=function(){return sightOf0_31()+(maskPow()==='watch'?2:0);};
+var monAttack0_31=monAttack;
+monAttack=function(m){
+  if(maskPow()==='hymn'&&!m.maskman&&chance(16)){
+    markAttacker(m,'close');
+    say(cap(monKind(m).n)+' stops mid-swing, as if it had heard something.','good');return;}
+  return monAttack0_31(m);
+};
+var bodyTick0_31=bodyTick;
+bodyTick=function(){
+  var pw=maskPow();
+  if(pw==='smooth'){P.mskH=(P.mskH||0)+1;if(P.mskH>=4){P.mskH=0;if(P.hp>0)P.hp=Math.min(P.maxHp,P.hp+1+Math.floor((depth||1)/5));}}
+  if(pw==='mouth'){P.mskB=(P.mskB||0)+1;if(P.mskB%2)return;}
+  return bodyTick0_31();
+};
+function maskSheet(){
+  var M=P.mask;if(!M)return '';
+  var have=maskPieces(),lines=[];
+  if(!M.got.length&&!M.met)return '';
+  lines.push('Pieces: '+maskCountLine()+'. In your pack: '+have.length+(maskWholeItem()?' \u2014 fitted whole.':(have.length>1?' (use one to fit them together).':'.')));
+  if(maskBest())lines.push('Worn on your face: +'+maskDef()+' defence (your biggest piece counts; 1 for one piece, up to 4 for the whole mask).');
+  if(maskWholeItem())lines.push('Shows every named foe, chief and dread one on the floor on your map as \u25c6.');
+  var Q=maskPower(M.pw);
+  if(Q&&maskWholeItem())lines.push('Working on you: '+Q.n+' \u2014 '+Q.t);
+  else if(Q)lines.push('When whole it is '+Q.n+' \u2014 '+Q.t);
+  else lines.push('It does nothing until all seven pieces are fitted together. What it does then is anybody\u2019s guess.');
+  if(M.st==='given')lines.push('You gave it to the man with the empty face. He put it on.');
+  else if(M.st==='killed')lines.push('The man with the empty face is dead. The mask came back off him.');
+  else if(M.st==='dead'||M.st==='gone')lines.push('The man with the empty face will not be asking for it now.');
+  else if(M.met)lines.push('A man with an empty face'+(M.cp?' on floor '+M.cf:'')+' wants all seven. Promised: more than it is worth.');
+  return '<p class="legendHead">The broken mask</p><table class="rec keys2">'+lines.map(function(t){return '<tr><td>'+esc(t)+'</td></tr>';}).join('')+'</table>';
+}
+
+/* ─── quests: say what is on offer, and keep a list of what was done for whom ─── */
+function questDone(who,fl,what,got){
+  P.qdone=P.qdone||[];
+  P.qdone.push({who:who,fl:fl,what:what,got:got,t:turns});
+}
+function doneSheet(){
+  var list=(P.qdone||[]).slice(),ids={};
+  list.forEach(function(q){if(q.jid)ids[q.jid]=1;});
+  /* errands finished before this version: the reward was not written down */
+  jobs().forEach(function(J){if(J.st==='done'&&!ids[J.id])list.unshift({who:J.gn,fl:J.gd,what:J.kind==='fetch'?'brought '+J.what+' up from floor '+J.tf:'went after '+J.who,got:'(not recorded)'});});
+  if(!list.length)return '';
+  return '<p class="legendHead">Quests done \u2014 '+list.length+'</p><table class="rec keys2">'+list.map(function(q){
+    return '<tr><td>\u2713 For '+esc(q.who)+' (floor '+q.fl+')</td><td>'+esc(cap(q.what))+' \u2014 <b>got:</b> '+esc(q.got)+'</td></tr>';}).join('')+'</table>';
+}
+/* the reward is rolled when the job is offered, and shown then */
+function jobRoll(){
+  var deep=Math.max(depth||1,deepestWalked()),G=null;
+  if(deep>=5&&chance(35))G={t:'unique',i:randUnique()};
+  else{for(var k=0;k<30&&!G;k++){var c=makeItem(deep+3);if(c.t==='weapon'||c.t==='armor')G=c;}
+    if(!G)G=temper({t:'weapon',i:pickWeapon(deep),r:0},deep+3);
+    G.r=Math.min(RARITY.length-1,Math.max(G.r||0,rollRarity(deep+3)+1));}
+  G=temper(G,deep+3);G.cursed=null;G.named=1;
+  return {g:G,s:rnd(JOB_STATS.length),gp:coin(80+deep*22)};
+}
+function rwBig(R){return itemName(R.g)+', '+JOB_STATS[R.s].t.replace(', for good',' for good')+', or a new skill';}
+function rwSmall(R){return itemName(R.g)+', or '+R.gp+' gold';}
+function rwText(J){
+  var R=J.rw;if(!R)return '';
+  if(J.kind==='fetch')return 'choose one of '+rwBig(R);
+  return 'if they come back alive, choose one of '+rwBig(R)+'; if you only bring back word, '+rwSmall(R);
+}
+var offerFor0_31=offerFor;
+offerFor=function(n){var O=offerFor0_31(n);if(O)O.rw=jobRoll();return O;};
+var offerJob0_31=offerJob;
+offerJob=function(n,O){
+  if(O&&!O.rw)O.rw=jobRoll();
+  offerJob0_31(n,O);
+  try{
+    var el=$('veilFlavor');
+    if(el&&O&&O.rw){
+      el.style.whiteSpace='pre-line';
+      el.textContent+='\n\nReward: '+rwText({kind:O.kind,rw:O.rw})+'.';
+    }
+  }catch(e){}
+};
+jobReward=function(n,J,size){
+  J.st='done';n.job=null;
+  runStats().jobs=(runStats().jobs||0)+1;
+  var R=J.rw||jobRoll(),G=R.g,cards=[];
+  var what=J.kind==='fetch'?'brought '+J.what+' up from floor '+J.tf
+    :(size==='big'?'brought '+J.who+' back up from floor '+J.tf:'brought back word of '+J.who+', and '+J.who+'\u2019s '+J.keep);
+  var who=npcDef2(n)?npcDef2(n).n:J.gn;
+  var fin=function(got,msg){questDone(who,J.gd,what,got);P.qdone[P.qdone.length-1].jid=J.id;closeUI();if(msg)say(msg,'good');paint();};
+  cards.push({t:'Something they kept back.',s:itemName(G),go:function(){learnGear(G);G.named=1;giveOrDrop(G);
+    fin(itemName(G),'They give you '+itemName(G)+'.');}});
+  if(size==='big'){
+    var S=JOB_STATS[R.s]||JOB_STATS[0];
+    cards.push({t:'What they can do for you.',s:S.t,go:function(){S.go();fin(S.t,'Something of theirs goes into you and stays: '+S.t+'.');}});
+    cards.push({t:'What they know.',s:'one more thing learned \u2014 choose it now',go:function(){P.picks=(P.picks||0)+1;
+      fin('a new skill','They show you something nobody showed you before.');setTimeout(function(){if(!ui&&!over)offerSkills();},50);}});
+  } else {
+    cards.push({t:'Their purse.',s:R.gp+' gold',go:function(){P.gold+=R.gp;fin(R.gp+' gold','+'+R.gp+' gold.');}});
+  }
+  modal({title:who,flavor:'"As I said I would. Take one."',cards:cards});
+};
+jobLines=function(){
+  var out=[];
+  jobs().forEach(function(J){
+    if(J.st==='done'||J.st==='failed')return;
+    var rw=J.rw?' Reward: '+rwText(J)+'.':'';
+    if(J.kind==='fetch')out.push((jobItem(J)?'\u2713 ':'')+'Bring '+J.what+' from floor '+J.tf+' up to '+J.gn+' on floor '+J.gd+(jobItem(J)?' \u2014 you have it.':'.')+rw);
+    else if(J.st==='back')out.push(J.who+' is back with '+J.gn+' on floor '+J.gd+'. Go and see them.'+rw);
+    else if(J.st==='token')out.push('Take '+J.who+'\u2019s '+J.keep+' up to '+J.gn+' on floor '+J.gd+'.'+(J.rw?' Reward: '+rwSmall(J.rw)+'.':''));
+    else if(J.st==='escort')out.push('Bring '+J.who+' up to '+J.gn+' on floor '+J.gd+'.'+rw);
+    else out.push('Find '+J.who+' ('+J.gn+'\u2019s '+J.rel.replace(/^my /,'')+') on floor '+J.tf+'.'+rw);
+  });
+  Object.keys(P.vaults||{}).forEach(function(k){var V=P.vaults[k];if(V.open)return;
+    var have=P.carry.some(function(c){return c.t==='supply'&&c.vf===+k;});
+    if(levels[k]||+k===depth)out.push('A sealed vault on floor '+k+': it wants '+V.n+(have?' \u2014 you have it.':'.'));});
+  return out;
+};
+/* people who want something say what they will give for it */
+function svcRoll(){
+  var k=rnd(3);
+  if(k===0)return {k:'gold',v:coin(30+rnd(40)+depth*4)};
+  if(k===1){var it=makeItem(depth+3);return {k:'item',it:it};}
+  return {k:'xp',v:12+depth*5};
+}
+function svcRwText(R){return R.k==='gold'?R.v+' gold':(R.k==='item'?itemName(R.it):R.v+' experience');}
+svcReward=function(n){
+  n.svc=n.svc||{};var R=n.svc.rw||svcRoll(),got=svcRwText(R);
+  if(R.k==='gold'){P.gold+=R.v;say('"Thank you." They press '+R.v+' gold on you.','good');}
+  else if(R.k==='item'){var it=R.it;it.x=P.x;it.y=P.y;loot.push(it);say('"Thank you. Take this \u2014 I cannot carry it where I am going." It is at your feet.','good');}
+  else{gainXp(R.v);say('"Thank you." They tell you a thing or two worth knowing about the stair. +'+R.v+' experience.','good');}
+  if(chance(50))standingAdd(3);
+  questDone(npcName(n),depth,'gave them '+(n.svc.gv||'what they asked for'),got);
+};
+function svcMul(){return 0.6+((depth||1)-1)*0.04;}
+
 $('goBtn').onclick=titleScreen;
 setTimeout(checkUpdate,1500);
 setTimeout(function(){try{refreshBoxes();}catch(e){}},3000);
